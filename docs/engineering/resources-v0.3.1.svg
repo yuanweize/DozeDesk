@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="355" viewBox="0 0 860 355" role="img" aria-labelledby="title">
+<title id="title">DozeDesk measured worker physical footprint</title>
+<rect width="860" height="355" rx="14" fill="#f8fafc"/>
+<g font-family="system-ui, sans-serif" fill="#172334">
+<text x="24" y="34" font-size="21" font-weight="650">DozeDesk — measured worker footprint</text>
+<text x="24" y="57" font-size="13" fill="#526074">Apple M4 • macOS 27.0.1 • MiB, physical footprint (not RSS)</text>
+<path d="M250 80v220" stroke="#dbe2ea" stroke-dasharray="3 4"/><text x="250" y="318" font-size="12" text-anchor="middle">0</text>
+<path d="M375 80v220" stroke="#dbe2ea" stroke-dasharray="3 4"/><text x="375" y="318" font-size="12" text-anchor="middle">2</text>
+<path d="M500 80v220" stroke="#dbe2ea" stroke-dasharray="3 4"/><text x="500" y="318" font-size="12" text-anchor="middle">4</text>
+<path d="M625 80v220" stroke="#dbe2ea" stroke-dasharray="3 4"/><text x="625" y="318" font-size="12" text-anchor="middle">6</text>
+<path d="M750 80v220" stroke="#dbe2ea" stroke-dasharray="3 4"/><text x="750" y="318" font-size="12" text-anchor="middle">8</text>
+<text x="24" y="107" font-size="14">Idle (no worker)</text><rect x="250" y="90" width="0.00" height="25" rx="4" fill="#64748b"/><text x="258.00" y="107" font-size="13" font-weight="600">0.00</text>
+<text x="24" y="149" font-size="14">v0.2.0 health baseline</text><rect x="250" y="132" width="364.32" height="25" rx="4" fill="#94a3b8"/><text x="622.32" y="149" font-size="13" font-weight="600">5.83</text>
+<text x="24" y="191" font-size="14">v0.3.1 health</text><rect x="250" y="174" width="381.41" height="25" rx="4" fill="#648dbb"/><text x="639.41" y="191" font-size="13" font-weight="600">6.10</text>
+<text x="24" y="233" font-size="14">Full remote state</text><rect x="250" y="216" width="450.26" height="25" rx="4" fill="#4779ad"/><text x="708.26" y="233" font-size="13" font-weight="600">7.20</text>
+<text x="24" y="275" font-size="14">Pending sleep timer</text><rect x="250" y="258" width="455.14" height="25" rx="4" fill="#4779ad"/><text x="713.14" y="275" font-size="13" font-weight="600">7.28</text>
+<text x="24" y="341" font-size="11" fill="#526074">Idle: zero dedicated worker. Health baseline and 0.3.1 are means of two samples each.</text>
+</g></svg>

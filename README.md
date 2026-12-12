@@ -1,20 +1,20 @@
 <div align="center">
-  <img src="internal/screenoff/assets/icon.svg" width="112" alt="ScreenOff icon">
+  <img src="internal/dozedesk/assets/icon.svg" width="112" alt="DozeDesk icon">
   <h1>DozeDesk</h1>
   <p><b>Stay comfy. Your computer, one tap away.</b></p>
-  <p>A tiny, local-first bedside computer remote. No phone app. No cloud. Built on ScreenOff.</p>
+  <p>A tiny, local-first bedside computer remote. No phone app. No cloud.</p>
   <p><a href="#quick-start">Quick start</a> · <a href="docs/README.zh-CN.md">简体中文</a> · <a href="docs/SECURITY.md">Security</a> · <a href="#troubleshooting">Troubleshooting</a></p>
   <p>
-    <a href="https://github.com/yuanweize/ScreenOff/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/yuanweize/ScreenOff/actions/workflows/ci.yml/badge.svg"></a>
-    <a href="https://github.com/yuanweize/ScreenOff/releases"><img alt="Release" src="https://img.shields.io/github/v/release/yuanweize/ScreenOff?sort=semver"></a>
+    <a href="https://github.com/yuanweize/DozeDesk/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/yuanweize/DozeDesk/actions/workflows/ci.yml/badge.svg"></a>
+    <a href="https://github.com/yuanweize/DozeDesk/releases"><img alt="Release" src="https://img.shields.io/github/v/release/yuanweize/DozeDesk?sort=semver"></a>
     <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
     <img alt="Platforms" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-64748b">
-    <img alt="Go module version" src="https://img.shields.io/github/go-mod/go-version/yuanweize/ScreenOff?logo=go">
+    <img alt="Go module version" src="https://img.shields.io/github/go-mod/go-version/yuanweize/DozeDesk?logo=go">
   </p>
-  <p><a href="https://github.com/yuanweize/ScreenOff/releases">Download</a> · <a href="https://github.com/yuanweize/ScreenOff/issues">Report an issue</a> · <a href="docs/engineering/socket-activation.md">Engineering evidence</a></p>
+  <p><a href="https://github.com/yuanweize/DozeDesk/releases">Download</a> · <a href="https://github.com/yuanweize/DozeDesk/issues">Report an issue</a> · <a href="docs/engineering/socket-activation.md">Engineering evidence</a></p>
 </div>
 
-DozeDesk is the next-generation mobile remote in ScreenOff: adjust system volume, mute, request display sleep, set a sleep timer and run Good Night without getting out of bed. The original ScreenOff command and shortcut still work. Scan a QR code from your computer, open the private pairing page, and import a native iPhone shortcut. No account, external relay, Docker, Python runtime, SSH or separate web server.
+DozeDesk is a lightweight bedside computer remote: adjust system volume, mute, request display sleep, set a sleep timer and run Good Night without getting out of bed. Formerly ScreenOff. The existing Screen Off shortcut and legacy API still work; the installer migrates old local settings. Scan a QR code from your computer, open the private pairing page, and import a native iPhone shortcut. No account, external relay, Docker, Python runtime, SSH or separate web server.
 
 > **Release status:** Regular 0.x releases. macOS Apple Silicon host, Apple signing, authenticated HTTP, signed file delivery and real launchd on-demand activation/idle exit have been exercised. Windows x64/ARM64 binaries cross-compile; Windows hosted-VM validation results are shown in the live CI workflow linked above. Physical Windows monitor sleep and generic iPhone import still require device testing.
 
@@ -34,9 +34,9 @@ Watching a film? Need to turn down the volume, mute the computer or turn off the
 
 <p align="center"><sub>Actual browser screenshots from the macOS integration test. Computer label redacted; the disabled brightness control reflects unavailable hardware.</sub></p>
 
-[DozeDesk setup, support matrix and limitations](docs/DOZEDESK.md)
+[DozeDesk setup and support matrix](docs/DOZEDESK.md) · [Roadmap](docs/ROADMAP.md) · [Maintenance audit](docs/engineering/maintenance-v0.3.1.md)
 
-Existing ScreenOff users: run `screenoff remote pair --personalized` (macOS), or `screenoff remote pair` (Windows). The normal installer QR also offers the new panel.
+Existing users: run `dozedesk remote pair --personalized` (macOS), or `dozedesk remote pair` (Windows). The normal installer QR also offers the new panel.
 
 ## Features
 
@@ -55,10 +55,10 @@ Existing ScreenOff users: run `screenoff remote pair --personalized` (macOS), or
 Paste into Terminal (Apple Silicon or Intel):
 
 ```bash
-installer="$(curl -fsSL https://github.com/yuanweize/ScreenOff/releases/latest/download/bootstrap.sh)" && bash -c "$installer"
+installer="$(curl -fsSL https://github.com/yuanweize/DozeDesk/releases/latest/download/bootstrap.sh)" && bash -c "$installer"
 ```
 
-[Inspect the installer](scripts/bootstrap.sh) · [Download manually](https://github.com/yuanweize/ScreenOff/releases/latest)
+[Inspect the installer](scripts/bootstrap.sh) · [Download manually](https://github.com/yuanweize/DozeDesk/releases/latest)
 
 The installer automatically selects the native architecture, resolves the latest stable release once, downloads the matching archive, verifies its SHA-256 checksum, extracts it into a temporary directory, runs interactive setup, and cleans up the temporary files. No Homebrew, Go, Python or administrator privileges needed.
 
@@ -72,7 +72,7 @@ Select Local Wi-Fi for normal home use. If you choose personalized signing, Appl
 For unattended local installation with preconfigured signing (explicit opt-in):
 
 ```bash
-~/.local/bin/screenoff install --mode lan --personalized
+~/.local/bin/dozedesk install --mode lan --personalized
 ```
 
 ### Windows — one command
@@ -80,12 +80,12 @@ For unattended local installation with preconfigured signing (explicit opt-in):
 Paste into PowerShell (x64 or ARM64):
 
 ```powershell
-$p = Join-Path ([IO.Path]::GetTempPath()) ("screenoff-" + [guid]::NewGuid() + ".ps1"); Invoke-WebRequest -UseBasicParsing https://github.com/yuanweize/ScreenOff/releases/latest/download/bootstrap.ps1 -OutFile $p -ErrorAction Stop; try { powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p } finally { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue }
+$p = Join-Path ([IO.Path]::GetTempPath()) ("dozedesk-" + [guid]::NewGuid() + ".ps1"); Invoke-WebRequest -UseBasicParsing https://github.com/yuanweize/DozeDesk/releases/latest/download/bootstrap.ps1 -OutFile $p -ErrorAction Stop; try { powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p } finally { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue }
 ```
 
-[Inspect the installer](scripts/bootstrap.ps1) · [Download manually](https://github.com/yuanweize/ScreenOff/releases/latest)
+[Inspect the installer](scripts/bootstrap.ps1) · [Download manually](https://github.com/yuanweize/DozeDesk/releases/latest)
 
-The bootstrap verifies the published SHA-256 before extraction and execution. The PowerShell execution policy override applies only to the child process; it does not change system policy. No global firewall changes are made. For manual installation, extract the ZIP and run `screenoff.exe install` in CMD or double-click `install.cmd`.
+The bootstrap verifies the published SHA-256 before extraction and execution. The PowerShell execution policy override applies only to the child process; it does not change system policy. No global firewall changes are made. For manual installation, extract the ZIP and run `dozedesk.exe install` in CMD or double-click `install.cmd`.
 
 If Windows Firewall asks, allow only the relevant trusted network. An elevated PowerShell can optionally run:
 
@@ -111,31 +111,33 @@ The original legacy shortcut remains available on the initial pairing page. Its 
 
 | Command | Purpose |
 | --- | --- |
-| `screenoff install` | Interactive setup and automatic startup |
-| `screenoff install --mode lan --personalized` | LAN + personalized signing (macOS only) |
-| `screenoff install --mode tailscale` | Tailscale API; use LAN for initial pairing if available |
-| `screenoff install --mode both` | Provide separate LAN and Tailscale shortcuts |
-| `screenoff install --lan-ip 192.168.1.10 --port 18745` | Override the detected private address/port |
-| `screenoff pair` | New 15-minute QR and generic shortcut |
-| `screenoff remote pair [--personalized]` | Pair the DozeDesk browser (optional URL-only signed launcher on Mac) |
-| `screenoff remote devices` | List paired browser devices and permissions |
-| `screenoff pair --personalized` | New preconfigured shortcut on macOS |
-| `screenoff status` / `screenoff doctor` | Read-only connectivity and configuration checks |
-| `screenoff uninstall` | Stop agent, remove autostart, retain configuration |
-| `screenoff uninstall --purge` | Also remove settings and keys; retain CLI executable |
-| `screenoff version` | Version |
+| `dozedesk install` | Interactive setup and automatic startup |
+| `dozedesk install --mode lan --personalized` | LAN + personalized signing (macOS only) |
+| `dozedesk install --mode tailscale` | Tailscale API; use LAN for initial pairing if available |
+| `dozedesk install --mode both` | Provide separate LAN and Tailscale shortcuts |
+| `dozedesk install --lan-ip 192.168.1.10 --port 18745` | Override the detected private address/port |
+| `dozedesk pair` | New 15-minute QR and generic shortcut |
+| `dozedesk remote pair [--personalized]` | Pair the DozeDesk browser (optional URL-only signed launcher on Mac) |
+| `dozedesk remote devices` | List paired browser devices and permissions |
+| `dozedesk pair --personalized` | New preconfigured shortcut on macOS |
+| `dozedesk status` / `dozedesk doctor` | Read-only connectivity and configuration checks |
+| `dozedesk uninstall` | Stop agent, remove autostart, retain configuration |
+| `dozedesk uninstall --purge` | Also remove settings and keys; retain CLI executable |
+| `dozedesk version` | Version |
 
-macOS installs the CLI at `~/.local/bin/screenoff`. If that directory is not in PATH, use the full path. Windows installs the console CLI under `%APPDATA%\ScreenOff\bin\screenoff.exe`. No global PATH or shell policy is changed. On macOS, status/doctor triggers the worker; it exits automatically after the idle grace period. Socket registration requires the configured IP address to be present at login; reserve it in DHCP and re-run install if the address changes or launchd cannot bind it. Uninstall retains the executable so the CLI can be reused; remove the binaries manually if you no longer want them.
+macOS installs the CLI at `~/.local/bin/dozedesk`. If that directory is not in PATH, use the full path. Windows installs the console CLI under `%APPDATA%\DozeDesk\bin\dozedesk.exe`. No global PATH or shell policy is changed. An existing ScreenOff installation migrates automatically with a plain install; old service and binary are retired after the new health check. An active sleep timer must finish or be cancelled first. On macOS, status/doctor triggers the worker; it exits automatically after the idle grace period. Socket registration requires the configured IP address to be present at login; reserve it in DHCP and re-run install if the address changes or launchd cannot bind it. Uninstall retains the executable so the CLI can be reused; remove the binaries manually if you no longer want them.
 
-Run the same one-command installer to update. Existing configuration (transport, address, port and key) is preserved by default, and no new pairing link is required. To reconfigure, explicitly run `screenoff install --mode lan` or another mode. Both bootstraps resolve the latest regular release once and then use its exact tag for all downloads; explicit `--version` (macOS) or `-Version` (Windows) remains available for manual rollback.
+Run the same one-command installer to update. Existing configuration (transport, address, port and key) is preserved by default, and no new pairing link is required. To reconfigure, explicitly run `dozedesk install --mode lan` or another mode. Both bootstraps resolve the latest regular release once and then use its exact tag for all downloads; explicit `--version` (macOS) or `-Version` (Windows) selects a historical archive. Do not downgrade a migrated installation in place: older versions use a different service and state directory.
 
-The legacy pairing link expires after 15 minutes; the separate DozeDesk browser invitation expires after ten minutes and is single-use. Run `screenoff pair` to replace it. The imported shortcut is not time-limited.
+The legacy pairing link expires after 15 minutes; the separate DozeDesk browser invitation expires after ten minutes and is single-use. Run `dozedesk pair` to replace it. The imported shortcut is not time-limited.
 
 ## Why DozeDesk?
 
-Local-first control without a general-purpose remote shell, external relay or idle macOS application process when no timer is pending. The v0.2 baseline cold HTTP activation measured 37–43 ms on an M4 Mac mini; physical panel behavior and other machines require separate validation.
+Local-first control without a general-purpose remote shell, external relay or idle macOS application process when no timer is pending. The installed v0.3.1 M4 Mac measured 28–35 ms cold health latency, about 6.1 MiB health worker footprint and about 7.2 MiB full remote worker footprint; zero idle workers. See the report for the sampling limits.
 
-![Measured memory footprint](docs/engineering/memory-footprint.svg)
+![Measured worker footprint (v0.3.1)](docs/engineering/resources-v0.3.1.svg)
+
+[Raw resource measurements and limitations](docs/engineering/maintenance-v0.3.1.md)
 
 ## Engineering evidence
 
@@ -149,7 +151,7 @@ Local-first control without a general-purpose remote shell, external relay or id
 ```mermaid
 flowchart LR
   I[iPhone Shortcut] -->|POST /sleep + Bearer key| L[launchd socket on macOS]
-  L -->|On demand| A[ScreenOff worker / Windows agent]
+  L -->|On demand| A[DozeDesk worker / Windows agent]
   I -. Windows direct .-> A
   C[CLI setup] -->|15-minute pairing state| A
   A -->|pmset| M[macOS display sleep]
@@ -190,15 +192,15 @@ Designed for a trusted home or office LAN or a private Tailscale network. On mac
 | Screen immediately wakes | Stop mouse/remote input, check media-player or display sleep assertions |
 | Tailscale shortcut fails | Confirm Tailscale is installed/signed in; device reachable; disconnect manually if a temporary connection remains |
 | Windows does not turn off monitor | Ensure an interactive signed-in desktop, correct display driver, supported monitor power behavior |
-| No display after wake | Move the mouse or press a key; ScreenOff does not power down the computer |
+| No display after wake | Move the mouse or press a key; DozeDesk does not power down the computer |
 
 DozeDesk never changes system sleep policy, prevents whole-system sleep, or guarantees video/audio continuation. Your existing power settings still apply.
 
 ## Source layout
 
 ```text
-cmd/screenoff/         CLI entrypoint
-internal/screenoff/    Application, native OS adapters and tests
+cmd/dozedesk/         CLI entrypoint
+internal/dozedesk/    Application, native OS adapters and tests
   assets/              Embedded SVG, pairing UI and signed templates
 scripts/               Bootstrap, source install, CI and release packaging
 docs/                  Usage, architecture, security and measured evidence
@@ -215,7 +217,7 @@ Go module minimum: 1.23. CI uses Go 1.26 on all platforms and also checks the mi
 go mod download
 go test ./...
 go vet ./...
-CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o screenoff ./cmd/screenoff
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o dozedesk ./cmd/dozedesk
 ```
 
 From the repository root, `./scripts/install.sh` (macOS) or `scripts/install.ps1` (Windows) builds from source and installs.
@@ -229,7 +231,7 @@ Build release packages for macOS arm64/amd64 and Windows amd64/arm64 on a machin
 Regenerate **credential-free** signed templates on macOS only:
 
 ```bash
-go run ./cmd/screenoff build-templates
+go run ./cmd/dozedesk build-templates
 go test ./...
 ```
 

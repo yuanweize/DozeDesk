@@ -14,6 +14,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
           go-version: '1.26.x'
@@ -22,8 +24,8 @@ jobs:
       - name: Native launchd integration (disposable loopback job)
         if: runner.os == 'macOS'
         env:
-          SCREENOFF_LAUNCHD_CI: '1'
-        run: go test ./internal/screenoff -run '^TestNative(LaunchdIntegration|TimerRestart)$' -v -count=1
+          DOZEDESK_LAUNCHD_CI: '1'
+        run: go test ./internal/dozedesk -run '^TestNative(LaunchdIntegration|TimerRestart)$' -v -count=1
       - name: Windows VM lifecycle and authorization
         if: runner.os == 'Windows'
         shell: pwsh

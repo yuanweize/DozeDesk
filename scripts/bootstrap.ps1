@@ -24,13 +24,15 @@ if ($PSVersionTable.PSVersion.Major -lt 6) {
 }
 if (!$Version) {
     if ($ArchiveDir) { throw '-ArchiveDir requires -Version.' }
-    $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/yuanweize/ScreenOff/releases/latest' -Headers @{ 'User-Agent' = 'ScreenOff-Installer'; Accept = 'application/vnd.github+json' }
+    $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/yuanweize/DozeDesk/releases/latest' -Headers @{ 'User-Agent' = 'DozeDesk-Installer'; Accept = 'application/vnd.github+json' }
     $Version = [string]$release.tag_name
-    if ($release.draft -or $release.prerelease -or $Version -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'No valid stable ScreenOff release available.' }
+    if ($release.draft -or $release.prerelease -or $Version -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'No valid stable DozeDesk release available.' }
 }
-$name = "ScreenOff-$Version-windows-$arch"
-$base = "https://github.com/yuanweize/ScreenOff/releases/download/$Version"
-$work = Join-Path ([IO.Path]::GetTempPath()) ('screenoff-' + [guid]::NewGuid().ToString('N'))
+$brand = "DozeDesk"; $executable = "dozedesk"
+if ($Version -match '^v0\.(1|2)\.\d+$' -or $Version -eq "v0.3.0") { $brand = "ScreenOff"; $executable = "screenoff" }
+$name = "$brand-$Version-windows-$arch"
+$base = "https://github.com/yuanweize/DozeDesk/releases/download/$Version"
+$work = Join-Path ([IO.Path]::GetTempPath()) ('dozedesk-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 try {
     $zip = Join-Path $work "$name.zip"
@@ -39,7 +41,7 @@ try {
         Copy-Item (Join-Path $ArchiveDir "$name.zip") $zip
         Copy-Item (Join-Path $ArchiveDir 'SHA256SUMS.txt') $manifest
     } else {
-        Write-Host "Downloading ScreenOff $Version (Windows $arch)..."
+        Write-Host "Downloading DozeDesk $Version (Windows $arch)..."
         # Support Windows PowerShell 5.1 and PowerShell 7.
         if ($PSVersionTable.PSVersion.Major -lt 6) {
             [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -55,8 +57,8 @@ try {
     Write-Host 'SHA-256 verified.'
     Expand-Archive -LiteralPath $zip -DestinationPath $work
     $folder = Join-Path $work $name
-    $cli = Join-Path $folder 'screenoff.exe'
-    $agent = Join-Path $folder 'screenoff-agent.exe'
+    $cli = Join-Path $folder "$executable.exe"
+    $agent = Join-Path $folder "$executable-agent.exe"
     if (!(Test-Path -LiteralPath $cli -PathType Leaf) -or !(Test-Path -LiteralPath $agent -PathType Leaf)) { throw 'Release executable missing.' }
     $actualVersion = & $cli version
     if ($LASTEXITCODE -ne 0 -or $actualVersion -ne $Version.Substring(1)) { throw 'Release/binary version mismatch.' }
@@ -66,7 +68,7 @@ try {
     if ($Mode) { $installArgs += @('--mode',$Mode) }
     if ($LanIP) { $installArgs += @('--lan-ip',$LanIP) }
     & $cli @installArgs
-    if ($LASTEXITCODE -ne 0) { throw "ScreenOff installation failed ($LASTEXITCODE)." }
+    if ($LASTEXITCODE -ne 0) { throw "DozeDesk installation failed ($LASTEXITCODE)." }
 } finally {
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 }

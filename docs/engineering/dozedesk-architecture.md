@@ -1,6 +1,6 @@
 # ADR-003 — DozeDesk local-first bedside remote
 
-The real use case is controlling a movie or display from bed without a small remote desktop, a separate phone app, or a permanent cloud connection. Keep the existing binary, installation channels, signed legacy shortcut and private LAN API. Product display name DozeDesk; repository and CLI remain ScreenOff for compatibility.
+The real use case is controlling a movie or display from bed without a small remote desktop, a separate phone app, or a permanent cloud connection. Keep the existing binary, installation channels, signed legacy shortcut and private LAN API. Historical 0.3.0 decision: display name DozeDesk, repository and CLI ScreenOff. Superseded by the 0.3.1 migration; the API contract stays compatible.
 
 ## Design
 

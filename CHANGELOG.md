@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1 — Naming, migration and maintenance
+
+- Rename repository, module, CLI, package, application state and autostart to DozeDesk.
+- Migrate ScreenOff installations without changing existing credentials, addresses or browser grants.
+- Retain the old /sleep and /status API contract, and historical releases.
+- Audit, cleanup, resource measurements and future roadmap; no new user-facing control capabilities.
+
 ## 0.3.0 — DozeDesk
 
 - Mobile-first local control panel with persistent per-device pairing, scoped authentication, display/audio controls, Good Night and sleep timer.

@@ -1,16 +1,16 @@
 # DozeDesk — the bedside remote
 
-DozeDesk is the mobile control experience in ScreenOff 0.3.0. The ScreenOff executable, repository, existing shortcut, /sleep endpoint, installation URLs and previous connection settings remain unchanged.
+DozeDesk (formerly ScreenOff) is the local-first bedside remote. Since 0.3.1 the canonical repository, executable, package and application state use DozeDesk. Existing /sleep endpoint, browser cookies, device grants and network configuration are preserved on migration.
 
 ## Pair once
 
 For a new installation, scan the normal QR and tap **Open DozeDesk**. The browser redeems an expiring single-use invitation and remembers this device. Existing installations can run:
 
 ```bash
-~/.local/bin/screenoff remote pair --personalized
+~/.local/bin/dozedesk remote pair --personalized
 ```
 
-On Windows use the installed `screenoff.exe remote pair`. The personalized option is macOS-only and optionally signs a URL-only launcher with Apple; the dedicated browser credential is never included. Otherwise a generic signed launcher asks for the panel URL once.
+On Windows use the installed `dozedesk.exe remote pair`. The personalized option is macOS-only and optionally signs a URL-only launcher with Apple; the dedicated browser credential is never included. Otherwise a generic signed launcher asks for the panel URL once.
 
 Open DozeDesk in Safari using the QR code; use its settings button (•••) to download the signed Control Center launcher. Confirm Add Shortcut. In iPhone Control Center choose Add a Control → Shortcut → DozeDesk. This single entry opens the entire mobile panel. Keep your existing Screen Off shortcut if immediate display sleep is desirable. Home Screen web shortcuts are optional; Safari's standalone website may have a separate cookie store and require a new pairing invite. No dedicated phone app is required. Native iOS import and Control Center selection still require the user's confirmations.
 
@@ -37,13 +37,13 @@ Plex/IINA/other app-specific controls, actual media metadata, audio device switc
 Default pairing grants only display, adjustable audio, brightness if supported and a bounded sleep timer. The existing screen-off key is not a full-control credential. Device management is local:
 
 ```bash
-screenoff remote devices
-screenoff remote enable-media FULL_DEVICE_ID
-screenoff remote disable-media FULL_DEVICE_ID
-screenoff remote revoke FULL_DEVICE_ID
+dozedesk remote devices
+dozedesk remote enable-media FULL_DEVICE_ID
+dozedesk remote disable-media FULL_DEVICE_ID
+dozedesk remote revoke FULL_DEVICE_ID
 ```
 
-Alternatively use `screenoff remote pair --advanced` for a new media-enabled device. Only the computer owner can change these permissions. No browser prompt can elevate its own grant.
+Alternatively use `dozedesk remote pair --advanced` for a new media-enabled device. Only the computer owner can change these permissions. No browser prompt can elevate its own grant.
 
 ## Timer behavior
 
@@ -53,4 +53,4 @@ The task is claimed before any action, so a crash after claim may cause a partia
 
 ## Network and privacy
 
-No account, cloud relay, analytics, external JavaScript or mobile app. The same Go binary serves the embedded HTML/CSS/JS. On macOS, closed/backgrounded panel stops network polling; after its idle grace, no extra ScreenOff worker remains unless a timer is pending. Local HTTP is not encrypted. Use a trusted LAN or private encrypted Tailscale connection; do not port-forward this service. Browser cookie is host-only, HttpOnly, SameSite=Strict, scoped to /remote/. In HTTP mode it cannot use Secure cookies. Exact Host/subnet/origin validation and a fixed mutation header prevent ordinary browser cross-origin attacks; they do not prevent network sniffing on an untrusted LAN. See [security details](SECURITY.md).
+No account, cloud relay, analytics, external JavaScript or mobile app. The same Go binary serves the embedded HTML/CSS/JS. On macOS, closed/backgrounded panel stops network polling; after its idle grace, no extra DozeDesk worker remains unless a timer is pending. Local HTTP is not encrypted. Use a trusted LAN or private encrypted Tailscale connection; do not port-forward this service. Browser cookie is host-only, HttpOnly, SameSite=Strict, scoped to /remote/. In HTTP mode it cannot use Secure cookies. Exact Host/subnet/origin validation and a fixed mutation header prevent ordinary browser cross-origin attacks; they do not prevent network sniffing on an untrusted LAN. See [security details](SECURITY.md).

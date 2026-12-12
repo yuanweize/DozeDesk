@@ -1,7 +1,7 @@
 /dist/
-/screenoff
-/screenoff.exe
-/screenoff-agent.exe
+/dozedesk
+/dozedesk.exe
+/dozedesk-agent.exe
 *.unsigned.shortcut
 *.log
 .DS_Store

@@ -2,7 +2,7 @@
 
 ## Threat model
 
-DozeDesk / ScreenOff is a narrowly scoped agent for a private LAN or Tailscale. It is not a general remote desktop or secure internet gateway. The legacy key permits only the original display sleep request; the separate DozeDesk device credential permits a fixed, typed set of display/audio/timer actions and opt-in media controls. It cannot run arbitrary commands, access files, unlock a computer or shut down the operating system.
+DozeDesk is a narrowly scoped agent for a private LAN or Tailscale. It is not a general remote desktop or secure internet gateway. The legacy key permits only the original display sleep request; the separate DozeDesk device credential permits a fixed, typed set of display/audio/timer actions and opt-in media controls. It cannot run arbitrary commands, access files, unlock a computer or shut down the operating system.
 
 - 32 random bytes for the API key, 24 random bytes for an independent pairing capability.
 - The API key is sent in the Authorization header, never in the request URL.
@@ -16,7 +16,7 @@ DozeDesk / ScreenOff is a narrowly scoped agent for a private LAN or Tailscale. 
 
 ## Revocation
 
-If the key is exposed, stop the agent with `screenoff uninstall --purge`, then install again to generate a new random key. Existing imported shortcuts are invalid until re-paired. If Windows retained the optional firewall rule, remove it from an elevated PowerShell with `Remove-NetFirewallRule -Name ScreenOff-Private`. The app does not open a public firewall rule.
+If the key is exposed, stop the agent with `dozedesk uninstall --purge`, then install again to generate a new random key. Existing imported shortcuts are invalid until re-paired. If Windows retained the optional firewall rule, remove it from an elevated PowerShell with `Remove-NetFirewallRule -Name DozeDesk-Private`. The app does not open a public firewall rule.
 
 ## Report issues
 

@@ -13,6 +13,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
           go-version: '1.26.x'
@@ -20,8 +22,8 @@ jobs:
       - run: go vet ./...
       - if: runner.os == 'macOS'
         env:
-          SCREENOFF_LAUNCHD_CI: '1'
-        run: go test ./internal/screenoff -run '^TestNative(LaunchdIntegration|TimerRestart)$' -v -count=1
+          DOZEDESK_LAUNCHD_CI: '1'
+        run: go test ./internal/dozedesk -run '^TestNative(LaunchdIntegration|TimerRestart)$' -v -count=1
       - if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/test-windows-ci.ps1
@@ -43,7 +45,7 @@ jobs:
         with:
           go-version: '1.26.x'
       - name: Validate tag matches binary version
-        run: test "$GITHUB_REF_NAME" = "v$(go run ./cmd/screenoff version)"
+        run: test "$GITHUB_REF_NAME" = "v$(go run ./cmd/dozedesk version)"
       - run: ./scripts/package.sh
       - name: Publish regular release
         env:

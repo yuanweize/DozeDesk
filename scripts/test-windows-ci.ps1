@@ -3,28 +3,53 @@
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'Run this script only on a disposable GitHub Actions runner.' }
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-if ((Get-ItemProperty -Path $runKey -Name ScreenOff -ErrorAction SilentlyContinue)) {
-    throw 'Existing ScreenOff autostart detected; refuse to overwrite.'
+if ((Get-ItemProperty -Path $runKey -Name DozeDesk -ErrorAction SilentlyContinue) -or (Get-ItemProperty -Path $runKey -Name ScreenOff -ErrorAction SilentlyContinue)) {
+    throw 'Existing DozeDesk autostart detected; refuse to overwrite.'
 }
-$root = Join-Path $env:RUNNER_TEMP ("screenoff-ci-" + [guid]::NewGuid().ToString('N'))
+$root = Join-Path $env:RUNNER_TEMP ("dozedesk-ci-" + [guid]::NewGuid().ToString('N'))
 $oldAppData = $env:APPDATA
 New-Item -ItemType Directory -Force $root | Out-Null
 $env:APPDATA = Join-Path $root 'AppData'
 New-Item -ItemType Directory -Force $env:APPDATA | Out-Null
-$cli = Join-Path $root 'screenoff.exe'
-$agent = Join-Path $root 'screenoff-agent.exe'
+$cli = Join-Path $root 'dozedesk.exe'
+$agent = Join-Path $root 'dozedesk-agent.exe'
 $installed = $false
 try {
-    & go build -trimpath -ldflags '-s -w' -o $cli ./cmd/screenoff
+    & go build -trimpath -ldflags '-s -w' -o $cli ./cmd/dozedesk
     if ($LASTEXITCODE -ne 0) { throw 'Windows CLI build failed' }
-    & go build -trimpath -ldflags '-s -w -H=windowsgui' -o $agent ./cmd/screenoff
+    & go build -trimpath -ldflags '-s -w -H=windowsgui' -o $agent ./cmd/dozedesk
     if ($LASTEXITCODE -ne 0) { throw 'Windows agent build failed' }
-    & $cli install --mode lan --no-pair --port 18745
+    # Rebuild the previous release from its immutable tag; verify actual upgrade
+    # rather than inventing a legacy layout or starting two workers together.
+    $legacy = Join-Path $root 'legacy'
+    $legacyZip = Join-Path $root 'legacy.zip'
+    & git archive --format=zip -o $legacyZip v0.3.0
+    if ($LASTEXITCODE -ne 0) { throw 'Legacy source tag unavailable' }
+    Expand-Archive -LiteralPath $legacyZip -DestinationPath $legacy
+    Push-Location $legacy
+    try {
+      & go build -trimpath -o screenoff.exe ./cmd/screenoff
+      if ($LASTEXITCODE -ne 0) { throw 'Legacy CLI build failed' }
+      & go build -trimpath -ldflags '-H=windowsgui' -o screenoff-agent.exe ./cmd/screenoff
+      if ($LASTEXITCODE -ne 0) { throw 'Legacy agent build failed' }
+      & .\screenoff.exe install --mode lan --no-pair --port 18745
+      if ($LASTEXITCODE -ne 0) { throw 'Legacy installation failed' }
+    } finally { Pop-Location }
+    $legacyConfig = Join-Path $env:APPDATA 'ScreenOff\config.json'
+    $before = (Get-FileHash $legacyConfig -Algorithm SHA256).Hash
+    & $cli install
+    if ($LASTEXITCODE -ne 0) { throw 'Migration failed' }
+    if ((Get-FileHash (Join-Path $env:APPDATA 'DozeDesk\config.json') -Algorithm SHA256).Hash -ne $before) { throw 'Migration changed config' }
+    if (Test-Path (Join-Path $env:APPDATA 'ScreenOff')) { throw 'Old state dir retained' }
+    if (Get-ItemProperty -Path $runKey -Name ScreenOff -ErrorAction SilentlyContinue) { throw 'Old autostart retained' }
+    if (Test-Path (Join-Path $env:APPDATA 'DozeDesk\bin\screenoff-agent.exe')) { throw 'Old executable retained' }
+    Write-Output 'PASS: actual v0.3.0 to DozeDesk migration; config byte-identical; legacy autostart and binary removed.'
+
     if ($LASTEXITCODE -ne 0) { throw 'Windows install or health check failed' }
     $installed = $true
-    $registered = (Get-ItemProperty -Path $runKey -Name ScreenOff).ScreenOff
+    $registered = (Get-ItemProperty -Path $runKey -Name DozeDesk).DozeDesk
     if (-not $registered.Contains($env:APPDATA)) { throw 'Unexpected autostart command' }
-    $cfg = Get-Content -Raw (Join-Path $env:APPDATA 'ScreenOff\config.json') | ConvertFrom-Json
+    $cfg = Get-Content -Raw (Join-Path $env:APPDATA 'DozeDesk\config.json') | ConvertFrom-Json
     $url = 'http://' + $cfg.endpoints[0].ip + ':' + $cfg.port
     $headers = @{ Authorization = 'Bearer ' + $cfg.token }
     $status = Invoke-RestMethod -Uri "$url/status" -Headers $headers -TimeoutSec 5 -NoProxy
@@ -61,17 +86,19 @@ try {
     Write-Output 'PASS: Windows browser pairing, scoped authorization, remote state and persistent timer schedule/cancel.'
     $denied = Invoke-WebRequest -Method POST -Uri "$url/sleep" -TimeoutSec 5 -NoProxy -SkipHttpErrorCheck
     if ($denied.StatusCode -ne 401) { throw 'Unauthenticated sleep request was not rejected' }
-    $process = Get-CimInstance Win32_Process -Filter "Name='screenoff-agent.exe'" | Where-Object { $_.ExecutablePath -eq (Join-Path $env:APPDATA 'ScreenOff\bin\screenoff-agent.exe') }
+    $process = Get-CimInstance Win32_Process -Filter "Name='dozedesk-agent.exe'" | Where-Object { $_.ExecutablePath -eq (Join-Path $env:APPDATA 'DozeDesk\bin\dozedesk-agent.exe') }
     if (@($process).Count -ne 1) { throw 'Expected exactly one installed agent' }
     & $cli uninstall --purge
     if ($LASTEXITCODE -ne 0) { throw 'Uninstall failed' }
     $installed = $false
-    if (Get-ItemProperty -Path $runKey -Name ScreenOff -ErrorAction SilentlyContinue) { throw 'Autostart still present' }
-    if (Test-Path (Join-Path $env:APPDATA 'ScreenOff\config.json')) { throw 'Configuration retained after purge' }
+    if (Get-ItemProperty -Path $runKey -Name DozeDesk -ErrorAction SilentlyContinue) { throw 'Autostart still present' }
+    if (Test-Path (Join-Path $env:APPDATA 'DozeDesk\config.json')) { throw 'Configuration retained after purge' }
     Write-Output 'PASS: Windows native binaries, actual user autostart, agent process, LAN health, authentication, uninstall. Physical monitor behavior not exercised.'
 } finally {
     # Even on install failure, only clean resources in this disposable runner.
     if (Test-Path $cli) { & $cli uninstall --purge }
+    $oldCLI = Join-Path $root "legacy\screenoff.exe"
+    if ((Test-Path $oldCLI) -and (Test-Path (Join-Path $env:APPDATA "ScreenOff\config.json"))) { & $oldCLI uninstall --purge }
     $env:APPDATA = $oldAppData
     Remove-Item -Recurse -Force $root -ErrorAction SilentlyContinue
 }

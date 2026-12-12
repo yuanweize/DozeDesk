@@ -1,12 +1,12 @@
 name: Bug report
-description: Report a reproducible ScreenOff problem
+description: Report a reproducible DozeDesk problem
 labels: [bug]
 body:
   - type: textarea
     id: environment
     attributes:
       label: Environment
-      description: ScreenOff version, OS, CPU architecture, iOS version, LAN or Tailscale.
+      description: DozeDesk version, OS, CPU architecture, iOS version, LAN or Tailscale.
     validations:
       required: true
   - type: textarea

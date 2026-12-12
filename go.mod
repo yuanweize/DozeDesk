@@ -1,4 +1,4 @@
-module github.com/yuanweize/screenoff
+module github.com/yuanweize/DozeDesk
 
 go 1.23.0
 

@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-12T09:48:02.582454+01:00",
+  "hardware": "Apple M4 Mac mini",
+  "os": "27.0.1",
+  "version": "0.3.1",
+  "binary_bytes": 9357138,
+  "method": "actual installed service; no display/audio mutations; private values omitted",
+  "cycles": [
+    {
+      "cold_ms": 35.35,
+      "warm_ms": [
+        0.456,
+        0.349,
+        0.386,
+        0.288,
+        0.242,
+        0.301,
+        0.261,
+        0.284,
+        0.3,
+        0.353,
+        0.323,
+        0.265
+      ],
+      "warm_median_ms": 0.3,
+      "active_memory": {
+        "rss_kib": 14352,
+        "cpu_percent_snapshot": 0.0,
+        "cpu_time": "0:00.02",
+        "Physical footprint": "6241K",
+        "Physical footprint (peak)": "6241K"
+      },
+      "idle_exit_wait_seconds": 19.609
+    },
+    {
+      "cold_ms": 28.302,
+      "warm_ms": [
+        1.119,
+        0.901,
+        0.635,
+        0.727,
+        0.577,
+        0.472,
+        0.457,
+        0.476,
+        0.478,
+        0.499,
+        0.582,
+        0.609
+      ],
+      "warm_median_ms": 0.579,
+      "active_memory": {
+        "rss_kib": 14352,
+        "cpu_percent_snapshot": 0.0,
+        "cpu_time": "0:00.02",
+        "Physical footprint": "6257K",
+        "Physical footprint (peak)": "6257K"
+      },
+      "idle_exit_wait_seconds": 20.291
+    }
+  ],
+  "initial_idle_wait_seconds": 0.004,
+  "idle_workers": 0,
+  "remote_state_ms": [
+    407.883,
+    266.723,
+    285.589,
+    332.963,
+    288.543
+  ],
+  "remote_state_median_ms": 288.543,
+  "remote_memory": {
+    "rss_kib": 15440,
+    "cpu_percent_snapshot": 0.3,
+    "cpu_time": "0:00.04",
+    "Physical footprint": "7377K",
+    "Physical footprint (peak)": "7377K"
+  },
+  "pending_timer_memory": {
+    "rss_kib": 15568,
+    "cpu_percent_snapshot": 0.0,
+    "cpu_time": "0:00.05",
+    "Physical footprint": "7457K",
+    "Physical footprint (peak)": "7457K"
+  },
+  "final_idle_wait_seconds": 20.57,
+  "final_idle_workers": 0,
+  "passed": true
+}
