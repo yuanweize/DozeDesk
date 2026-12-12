@@ -1,0 +1,7 @@
+/dist/
+/screenoff
+/screenoff.exe
+/screenoff-agent.exe
+*.unsigned.shortcut
+*.log
+.DS_Store

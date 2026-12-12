@@ -1,0 +1,177 @@
+<div align="center">
+  <img src="assets/icon.png" width="112" alt="ScreenOff icon">
+  <h1>ScreenOff</h1>
+  <p><b>Your display. One tap. Nothing else sleeps.</b></p>
+  <p>Local-first, lightweight display sleep from iPhone Shortcuts.</p>
+  <p><a href="#quick-start">Quick start</a> · <a href="docs/README.zh-CN.md">简体中文</a> · <a href="docs/SECURITY.md">Security</a> · <a href="#troubleshooting">Troubleshooting</a></p>
+  <p>macOS · Windows · iPhone · Optional Tailscale · MIT</p>
+</div>
+
+ScreenOff turns off a computer's displays without shutting down the computer. Scan a QR code from your computer, open the private pairing page, and import a native iPhone shortcut. No account, external relay, Docker, Python runtime, SSH or separate web server.
+
+> **Release status:** 0.1.0 development preview. macOS Apple Silicon host, Apple signing, authenticated HTTP, file delivery and unit tests have been exercised. Windows x64/ARM64 binaries cross-compile; physical Windows monitor sleep and generic iPhone import still require device testing.
+
+## Features
+
+- **LAN first.** Automatically selects a private IPv4 interface using the OS route. Tailscale is optional; choose LAN, Tailscale or both during installation.
+- **One native agent.** The same Go binary serves the tiny pairing UI and two fixed API endpoints. No runtime third-party services. Windows packages include a console CLI and a GUI-subsystem agent; only the agent stays running.
+- **Private pairing.** Terminal QR code, random expiring pairing link, signed .shortcut downloads, responsive local page and custom icon.
+- **Zero manual address/key entry on macOS** when you opt into personalized Apple signing. Windows uses a signed, credential-free template and asks for the URL and Authorization value once on import.
+- **Native display control.** macOS uses `pmset displaysleepnow`; Windows posts `WM_SYSCOMMAND / SC_MONITORPOWER` in the logged-in user session.
+- **Autostart.** macOS LaunchAgent, Windows per-user HKCU Run entry. No administrator account required for the agent.
+- **Scoped API.** Random 256-bit bearer key, POST-only display action, exact Host/origin validation, same-subnet restriction, request timeouts, rate limiting, no arbitrary shell command endpoint.
+
+## Quick start
+
+### macOS (Apple Silicon or Intel)
+
+From the extracted platform release directory, run:
+
+```bash
+./screenoff install
+```
+
+From a source checkout, run:
+
+```bash
+./scripts/install.sh
+```
+
+The installer shows:
+1. Local Wi-Fi / Ethernet (default)
+2. Tailscale
+3. Both
+
+Select Local Wi-Fi for normal home use. If you choose personalized signing, Apple receives a copy of the preconfigured shortcut for validation. If you decline, use the generic signed template and answer two import questions once. The service does not use Apple's signing network after setup.
+
+For unattended local installation with preconfigured signing (explicit opt-in):
+
+```bash
+./screenoff install --mode lan --personalized
+```
+
+### Windows (x64 or ARM64)
+
+Extract the matching release ZIP (keep both executables together), then use CMD or PowerShell:
+
+```powershell
+.\screenoff.exe install
+```
+
+Or run the supplied `install.cmd`. From source, run `scripts\install.ps1` in PowerShell with Go installed. The CLI launches a hidden, native GUI-subsystem agent in the interactive desktop and registers per-user autostart.
+
+If Windows Firewall asks, allow only the relevant trusted network. An elevated PowerShell can optionally run:
+
+```powershell
+.\scripts\install.ps1 -Mode lan -AllowPrivateFirewall
+```
+
+This creates a program- and port-specific rule scoped to Private networks and LocalSubnet. Do not change the execution policy globally or open a public port. For optional Tailscale use, configure a similarly scoped firewall rule for the Tailscale interface if needed.
+
+**Windows signing limitation:** Apple provides the signing CLI on macOS, not Windows. The installer cannot honestly mint a new signed, personalized iOS file on Windows without a Mac signer. Instead, it serves the already-signed LAN or Tailscale template selected at install time, plus copyable values for the two native import questions. You will not be asked to choose the transport again. No external signing service is required. Generic templates are included in the repository.
+
+### iPhone
+
+1. Keep the phone on the same trusted Wi-Fi as the computer.
+2. Scan the CLI QR code. Open the private local page in Safari.
+3. Tap **Add to Shortcuts**. If Safari downloads the file, open it in Files and confirm **Add Shortcut** in the Shortcuts app.
+4. For a generic template, paste the complete API URL and Authorization value shown on the pairing page. A personalized shortcut already has both.
+5. On first run, grant local-network/network-request permission if iOS asks.
+6. In Shortcuts, choose **Add to Home Screen**. Optionally select the supplied PNG artwork for your icon.
+
+A browser cannot bypass Apple's import/permission confirmations. See [iPhone setup](docs/IOS.md).
+
+## CLI reference
+
+| Command | Purpose |
+| --- | --- |
+| `screenoff install` | Interactive setup and automatic startup |
+| `screenoff install --mode lan --personalized` | LAN + personalized signing (macOS only) |
+| `screenoff install --mode tailscale` | Tailscale API; use LAN for initial pairing if available |
+| `screenoff install --mode both` | Provide separate LAN and Tailscale shortcuts |
+| `screenoff install --lan-ip 192.168.1.10 --port 18745` | Override the detected private address/port |
+| `screenoff pair` | New 15-minute QR and generic shortcut |
+| `screenoff pair --personalized` | New preconfigured shortcut on macOS |
+| `screenoff status` / `screenoff doctor` | Read-only connectivity and configuration checks |
+| `screenoff uninstall` | Stop agent, remove autostart, retain configuration |
+| `screenoff uninstall --purge` | Also remove settings and keys; retain CLI executable |
+| `screenoff version` | Version |
+
+macOS installs the CLI at `~/.local/bin/screenoff`. If that directory is not in PATH, use the full path. Windows installs the console CLI under `%APPDATA%\ScreenOff\bin\screenoff.exe`. No global PATH or shell policy is changed. Uninstall retains the executable so the CLI can be reused; remove the binaries manually if you no longer want them.
+
+The pairing link expires after 15 minutes. Run `screenoff pair` to replace it. The imported shortcut is not time-limited.
+
+## How it works
+
+```mermaid
+flowchart LR
+  I[iPhone Shortcut] -->|POST /sleep + Bearer key| A[ScreenOff agent]
+  C[CLI setup] -->|15-minute pairing state| A
+  A -->|pmset| M[macOS display sleep]
+  A -->|Win32 monitor power request| W[Windows display sleep]
+  I -. optional .-> T[Tailscale VPN]
+  T -.-> A
+```
+
+The LAN shortcut contains only the HTTP request and a no-output action. It never uses Tailscale. The Tailscale version checks the connection state, connects only if needed, waits five seconds, sends the request, and disconnects only if it connected itself. iOS may stop execution on network errors; if that happens during a temporary VPN connection, you may need to disconnect it manually. No claim is made of transactional VPN cleanup.
+
+### API
+
+| Method | Path | Authorization | Result |
+| --- | --- | --- | --- |
+| GET | /status | Bearer key | Health (no screen action) |
+| POST | /sleep | Bearer key | Requests display sleep |
+| GET | /p/<pair-code> | Expiring pairing capability | Pairing UI |
+| GET | /p/<pair-code>/download/lan | Expiring pairing capability | Signed LAN shortcut |
+
+`/sleep` returns success when the native command accepts the request, not proof the physical display has gone dark. The operating system or input activity can wake the display again. Other API paths never execute commands.
+
+## Security model
+
+Designed for a trusted home or office LAN or a private Tailscale network. The agent binds only configured private addresses, checks the remote subnet, and accepts an authenticated fixed display action only. LAN HTTP is not encrypted; do not use on untrusted Wi-Fi or expose to the internet. Prefer Tailscale when you need transport encryption or remote access. No UPnP, public tunnel or SSH is enabled. Keep the pairing link and key private. [Full security notes](docs/SECURITY.md).
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| Phone cannot load QR URL | Same network, correct IP, no guest/client isolation, allow local network access; check Windows Firewall |
+| Mac IP changed | Reserve its IP in DHCP, or rerun installation to detect the new address and re-import |
+| HTTP 401 | Re-pair using the current API key |
+| HTTP 403 | Request must come from the configured subnet, using the exact address and port |
+| Pairing page 404 | Expired/incorrect QR; generate a new link |
+| Screen immediately wakes | Stop mouse/remote input, check media-player or display sleep assertions |
+| Tailscale shortcut fails | Confirm Tailscale is installed/signed in; device reachable; disconnect manually if a temporary connection remains |
+| Windows does not turn off monitor | Ensure an interactive signed-in desktop, correct display driver, supported monitor power behavior |
+| No display after wake | Move the mouse or press a key; ScreenOff does not power down the computer |
+
+ScreenOff never changes system sleep timers, prevents sleep, or guarantees video/audio continuation. Your existing power settings still apply.
+
+## Build and test
+
+Go 1.26 recommended (minimum source compatibility 1.23). Only two build dependencies; no third-party runtime process.
+
+```bash
+go mod download
+go test ./...
+go vet ./...
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" .
+```
+
+Build release packages for macOS arm64/amd64 and Windows amd64/arm64 on a machine with Go and ZIP support:
+
+```bash
+./scripts/package.sh
+```
+
+Regenerate **credential-free** signed templates on macOS only:
+
+```bash
+go run . build-templates
+go test ./...
+```
+
+Do not commit personalized shortcuts, settings, tokens, pairing links or logs. See [contributing](CONTRIBUTING.md).
+
+## License
+
+MIT. Third-party dependencies retain their respective licenses; see `THIRD_PARTY_NOTICES.md`.

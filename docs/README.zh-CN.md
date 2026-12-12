@@ -1,0 +1,38 @@
+# ScreenOff 中文使用说明
+
+默认局域网直连，一次安装，iPhone 主屏幕一键请求显示器休眠，电脑继续按原本的电源设置运行。
+
+## 安装
+
+macOS 下载对应架构发行包解压后在 Terminal 中运行：
+
+```bash
+./screenoff install
+```
+
+源码目录也可直接运行 `./scripts/install.sh`。安装器自动识别当前默认路由的私有 IPv4 地址，支持 LAN（默认）、Tailscale、Both。Mac 可选择个性化签名，Apple 会收到一份包含专用关屏凭据的快捷指令用于签名验证；若不希望提交凭据，选择通用签名模板。
+
+Windows 下载对应架构 ZIP，解压后在 CMD 中运行 `screenoff.exe install` 或 `install.cmd`；源代码安装使用 PowerShell 中的 `scripts\install.ps1`。Windows 原生不能动态签名 iOS 快捷指令，因此使用项目自带的无密钥签名模板，导入时一次性粘贴配对网页显示的 URL 和 Authorization。不需要重新选择网络模式。
+
+## 手机操作
+
+1. iPhone 与电脑连接同一可信 Wi-Fi，扫描 CLI 二维码。
+2. 打开私有配对网页，点击 Add to Shortcuts。
+3. 若 Safari 下载文件，在“文件”中打开并确认添加。iOS 首次运行可能要求网络权限。
+4. 将快捷指令添加到主屏幕；可从配对网页获取自定义 PNG 图标。
+
+LAN 版本不调用 Tailscale；Tailscale 版本尽量恢复执行前的连接状态（请求发生错误时，iOS 可能提前退出，无法保证自动断开）。
+
+## 日常维护
+
+- 新建配对链接：`screenoff pair --personalized`（Mac）或 `screenoff pair`（通用）。
+- 健康检查：`screenoff doctor`。
+- 卸载：`screenoff uninstall`；加 `--purge` 删除本地配置与密钥。
+- 建议在路由器上为电脑设置 DHCP 地址保留，避免 IP 变化后需要重新导入。
+- 局域网 HTTP 未加密，只在可信网络使用。需要外网访问时使用 Tailscale，不在路由器上开放公网端口。
+
+macOS CLI 默认位置：`~/.local/bin/screenoff`。Windows：`%APPDATA%\ScreenOff\bin\screenoff.exe`。
+
+## 已验证范围
+
+Mac Apple Silicon 本机已安装、启动并通过 LAN HTTP 健康检查、签名文件下载和鉴权测试；Windows x64/ARM64 编译通过，尚未完成 Windows 实机和新快捷指令的 iPhone 端到端验收。首次发布不宣称全面兼容。
