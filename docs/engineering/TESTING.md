@@ -1,6 +1,6 @@
 # Testing and release acceptance
 
-**Current baseline: v0.3.4.** Distinguish source checks, disposable VM integration, installed-host measurements and physical device acceptance. Passing CI does not establish every hardware capability.
+**Current baseline: v0.3.5.** Distinguish source checks, disposable VM integration, installed-host measurements and physical device acceptance. Passing CI does not establish every hardware capability.
 
 ## Verified evidence
 
@@ -58,3 +58,7 @@ The Windows VM lifecycle script requires a disposable GitHub Actions runner; it 
 Windows physical display and actual adjustable audio hardware (VM audio skipped), Windows ARM64 absolute volume setter, supported external DDC hardware, actual iPhone Shortcut import/Control Center and standalone Safari cookies, physical media commands, real OS reboot/sleep timer behavior and prolonged endurance. The Mac browser same-value audio write is not proof every audio output or arbitrary volume transition works. Apple signing is not physical iPhone acceptance.
 
 New capability work is deferred in the [roadmap](../ROADMAP.md). Do not mark an unperformed or skipped test as passed.
+
+## v0.3.5 UI acceptance
+
+Real installed Mac service, isolated Chrome mobile touch emulation: fresh browser pairing, five repeated settings open/close cycles, refresh while settings is open, close via button/Escape/backdrop, 320/375/390/430 CSS-pixel viewport widths with no horizontal overflow, actual emulated network loss and reconnection, offline action disabling, signed file delivery and no JavaScript exceptions. No display, media or audio effects were executed. [JSON evidence](../evidence/dozedesk-v0.3.5-ui.json). Reproduce on a configured Mac with Chrome and Node supporting native WebSocket: `node scripts/test-mobile-ui.mjs`. Physical iPhone import remains unverified; the failed v0.3.4 local import scheme is intentionally absent.

@@ -2,6 +2,14 @@
 
 > Entries describe their original releases. For current behavior see the [documentation index](docs/README.md).
 
+## 0.3.5 — Mobile UI and reliable shortcut setup
+
+- Remove the local HTTP Shortcuts import scheme rejected by an actual iPhone; retain signed file delivery and provide a clear manual URL/Open URLs alternative. No claim of automatic iCloud sharing.
+- Replace inline settings with a native dialog, persistent close control, backdrop and keyboard dismissal, and a scrollable mobile sheet.
+- Serialize refresh/action state, discard stale replies, disable unavailable/disconnected/busy controls, and make muted/unsupported states explicit.
+- Refine responsive layout, touch targets, settings copy feedback, safe areas and light/dark styling. Add actual mobile browser regression evidence and screenshots.
+- No new control capabilities or runtime dependency.
+
 ## 0.3.4 — Shortcut launcher and in-place upgrade fixes
 
 - Correct the native URL action parameter (WFURLActionURL) and regenerate the signed generic launcher.

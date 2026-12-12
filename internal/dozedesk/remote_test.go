@@ -270,3 +270,22 @@ func TestLauncherCorrectURLFieldAndCookieFreeDelivery(t *testing.T) {
 		t.Fatal("control authorization bypassed")
 	}
 }
+
+func TestRemoteSettingsNoUnsupportedImportScheme(t *testing.T) {
+	html, err := assets.ReadFile("assets/remote.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	js, err := assets.ReadFile("assets/remote.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, marker := range []string{`<dialog id="settings"`, `id="close-settings"`, `href="/remote/shortcut" download="DozeDesk.shortcut"`} {
+		if !strings.Contains(string(html), marker) {
+			t.Fatalf("missing UI contract: %s", marker)
+		}
+	}
+	if strings.Contains(string(html), "shortcuts://import-shortcut") || strings.Contains(string(js), "shortcuts://import-shortcut") {
+		t.Fatal("unsupported import scheme reintroduced")
+	}
+}

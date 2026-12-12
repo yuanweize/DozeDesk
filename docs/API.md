@@ -1,6 +1,6 @@
 # Local API reference
 
-Current contract: v0.3.4. The API is local HTTP on the configured exact private IPv4 address, default port 18745. Example addresses are illustrative. No public access, arbitrary command endpoint, CORS or TLS listener.
+Current contract: v0.3.5. The API is local HTTP on the configured exact private IPv4 address, default port 18745. Example addresses are illustrative. No public access, arbitrary command endpoint, CORS or TLS listener.
 
 ## Endpoints
 

@@ -1,6 +1,6 @@
 # Runtime lifecycle and socket activation
 
-**Current baseline: DozeDesk v0.3.4.** [System architecture](dozedesk-architecture.md) · [Measured resources](performance.md) · [Historical ADR](../history/adr-002-v0.2.0.md)
+**Current baseline: DozeDesk v0.3.5.** [System architecture](dozedesk-architecture.md) · [Measured resources](performance.md) · [Historical ADR](../history/adr-002-v0.2.0.md)
 
 ## macOS: no idle application worker
 

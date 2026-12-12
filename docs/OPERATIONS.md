@@ -1,6 +1,6 @@
 # Installation, migration and operations
 
-Current release: v0.3.4. Use the latest regular release through the [one-command installers](../README.md#quick-start). No Go runtime, administrator account, Python, Docker or separate server is needed for normal use.
+Current release: v0.3.5. Use the latest regular release through the [one-command installers](../README.md#quick-start). No Go runtime, administrator account, Python, Docker or separate server is needed for normal use.
 
 ## First install and update
 

@@ -16,7 +16,7 @@
 
 DozeDesk is a lightweight bedside computer remote: adjust system volume, mute, request display sleep, set a sleep timer and run Good Night without getting out of bed. Formerly ScreenOff. The existing Screen Off shortcut and legacy API still work; the installer migrates old local settings. Scan a QR code from your computer, open the private pairing page, and import a native iPhone shortcut. No account, external relay, Docker, Python runtime, SSH or separate web server.
 
-> **Current release: v0.3.4.** Go 1.26.12 maintenance build; native macOS lifecycle and Windows VM migration/authorization tested. Physical Windows audio/display, iPhone import and hardware DDC acceptance remain conditional or pending. [Full test matrix](docs/engineering/TESTING.md).
+> **Current release: v0.3.5.** Go 1.26.12 maintenance build; native macOS lifecycle and Windows VM migration/authorization tested. Physical Windows audio/display, iPhone import and hardware DDC acceptance remain conditional or pending. [Full test matrix](docs/engineering/TESTING.md).
 
 ## From bed, in one tap
 
@@ -28,13 +28,13 @@ Watching a film? Need to turn down the volume, mute the computer or turn off the
 - Zero idle macOS application workers when there is no request or pending timer.
 
 <div align="center">
-  <img src="docs/screenshots/dozedesk-dark.png" width="285" alt="DozeDesk dark-mode mobile control panel">
-  <img src="docs/screenshots/dozedesk-light.png" width="285" alt="DozeDesk light-mode mobile control panel">
+  <img src="docs/screenshots/dozedesk-v0.3.5-dark.png" width="285" alt="DozeDesk dark-mode mobile control panel">
+  <img src="docs/screenshots/dozedesk-v0.3.5-light.png" width="285" alt="DozeDesk light-mode mobile control panel">
 </div>
 
-<p align="center"><sub>Actual v0.3.0 mobile browser screenshots; current control layout is unchanged. Computer label redacted; the disabled brightness control reflects unavailable hardware.</sub></p>
+<p align="center"><sub>Actual v0.3.5 mobile browser screenshots; private host label redacted. Computer label redacted; the disabled brightness control reflects unavailable hardware.</sub></p>
 
-[Documentation index](docs/README.md) · [Capabilities](docs/DOZEDESK.md) · [Roadmap](docs/ROADMAP.md)
+[Settings screenshot](docs/screenshots/dozedesk-v0.3.5-settings.png) · [Documentation index](docs/README.md) · [Capabilities](docs/DOZEDESK.md) · [Roadmap](docs/ROADMAP.md)
 
 Existing users: run `dozedesk remote pair --personalized` (macOS), or `dozedesk remote pair` (Windows). The normal installer QR also offers the new panel.
 
@@ -101,7 +101,7 @@ This creates a program- and port-specific rule scoped to Private networks and Lo
 
 1. Connect the phone to the same trusted Wi-Fi (or selected tailnet).
 2. Scan the installer QR and choose **Open DozeDesk**. The browser pairs once; no manual API key entry.
-3. In DozeDesk, tap **•••** → **Add to Shortcuts**, then confirm **Add Shortcut**. If the OS does not support direct local import, use **Download file instead**. If using the generic template, paste the panel URL once.
+3. In DozeDesk, tap **Settings** → **Download signed shortcut**, open the downloaded file in Files/Shortcuts and confirm **Add Shortcut**. Alternatively create the two-action URL/Open URLs shortcut manually using the copied panel URL. If using the generic template, paste the panel URL once.
 4. Open iPhone Control Center → Add a Control → Shortcut → DozeDesk. One entry opens the entire remote. Adding a Home Screen web app is optional.
 5. Keep the existing **Screen Off** shortcut if you want immediate display sleep without opening the panel.
 

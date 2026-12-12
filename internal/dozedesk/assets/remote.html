@@ -7,19 +7,19 @@
 <link rel="icon" href="/remote/icon.svg"><link rel="stylesheet" href="/remote/app.css">
 </head>
 <body><main>
-<header class="top"><div class="brand"><img src="/remote/icon.svg" alt="" width="44" height="44"><div><div class="brandname">DozeDesk</div><div class="tagline">Stay comfy.</div></div></div><button id="options" class="icon-button" aria-label="Settings" aria-expanded="false">•••</button></header>
+<header class="top"><div class="brand"><img src="/remote/icon.svg" alt="" width="44" height="44"><div><div class="brandname">DozeDesk</div><div class="tagline">Stay comfy.</div></div></div><button id="options" class="icon-button" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4l.6 2.6 1.8 1 2.5-.8 2 3.4-1.9 1.8v2l1.9 1.8-2 3.4-2.5-.8-1.8 1L14 21h-4l-.6-2.6-1.8-1-2.5.8-2-3.4L5 13v-2L3.1 9.2l2-3.4 2.5.8 1.8-1z"/><circle cx="12" cy="12" r="3"/></svg></button></header>
 <section id="pairing" class="surface" hidden>
  <h1>Pair your phone</h1><p>Open the QR code shown on your computer. Pair once, then return to this page any time.</p>
  <div class="field"><label for="paircode">Pairing code</label><input id="paircode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64" placeholder="64-character code"></div>
  <button id="pair" class="primary">Connect</button><p class="small">On your computer: <code>dozedesk remote pair</code></p>
 </section>
 <section id="loading" class="surface"><p>Connecting to your computer…</p></section>
-<div id="controls" hidden>
- <section class="device"><div><p class="eyebrow">YOUR COMPUTER</p><h1 id="host">Computer</h1><div class="connection"><span id="connection-dot" class="dot"></span><span id="connection">Connecting</span></div></div><button id="refresh" class="icon-button" aria-label="Refresh state"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg></button></section>
- <div id="media" class="surface media" hidden><div class="section-head"><div><p class="eyebrow">MEDIA</p><h2>Playback</h2></div><span class="quiet">Media commands</span></div><div class="transport"><button class="transport-button" data-action="media.previous" aria-label="Previous track"><svg viewBox="0 0 24 24"><path d="M5 5v14M19 5 8 12l11 7z"/></svg></button><button class="play" data-action="media.toggle" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path d="m6 5 8 7-8 7zM17 5v14M21 5v14"/></svg></button><button class="transport-button" data-action="media.next" aria-label="Next track"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l11 7-11 7z"/></svg></button></div></div>
+<div id="controls" hidden aria-busy="false">
+ <section class="device"><div><h1 id="host">Computer</h1><div class="connection"><span id="connection-dot" class="dot"></span><span id="connection">Connecting</span></div></div><button id="refresh" class="icon-button" aria-label="Refresh state"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg></button></section>
+ <div id="media" class="surface media" hidden><div class="section-head"><div><h2>Playback</h2></div><span class="quiet">Media commands</span></div><div class="transport"><button class="transport-button" data-action="media.previous" aria-label="Previous track"><svg viewBox="0 0 24 24"><path d="M5 5v14M19 5 8 12l11 7z"/></svg></button><button class="play" data-action="media.toggle" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path d="m6 5 8 7-8 7zM17 5v14M21 5v14"/></svg></button><button class="transport-button" data-action="media.next" aria-label="Next track"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l11 7-11 7z"/></svg></button></div></div>
  <div class="sliders">
-  <section class="surface slider-card" id="audio-card"><div class="section-head"><div class="with-icon"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></svg><h2>Volume</h2></div></div><output id="volume-value" for="volume">—</output><input id="volume" type="range" min="0" max="100" step="1" aria-label="System volume" disabled><div class="slider-labels"><span>Quiet</span><span>100%</span></div><button id="mute" class="secondary" disabled>Mute</button><p class="small" id="audio-note" hidden>Not available on this output.</p></section>
-  <section class="surface slider-card"><div class="section-head"><div class="with-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg><h2>Brightness</h2></div></div><output id="brightness-value" for="brightness">—</output><input id="brightness" type="range" min="5" max="100" aria-label="Display brightness" disabled><div class="slider-labels"><span>Dim</span><span>100%</span></div><button id="dim" class="secondary" disabled>Night dim</button><p class="small" id="brightness-note">Requires a supported display / DDC adapter.</p></section>
+  <section class="surface slider-card" id="audio-card"><div class="section-head"><div class="with-icon"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></svg><h2>Volume</h2></div></div><output id="volume-value" for="volume">—</output><span id="muted-status" class="muted-status" hidden>Muted</span><input id="volume" type="range" min="0" max="100" step="1" aria-label="System volume" disabled><div class="slider-labels"><span>Quiet</span><span>100%</span></div><button id="mute" class="secondary" disabled>Mute</button><p class="small" id="audio-note" hidden>Not available on this output.</p></section>
+  <section class="surface slider-card" id="brightness-card"><div class="section-head"><div class="with-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg><h2>Brightness</h2></div></div><output id="brightness-value" for="brightness">—</output><input id="brightness" type="range" min="5" max="100" aria-label="Display brightness" disabled><div class="slider-labels"><span>Dim</span><span>100%</span></div><button id="dim" class="secondary" disabled>Night dim</button><p class="small" id="brightness-note">Requires a supported display / DDC adapter.</p></section>
  </div>
  <div class="quick-actions">
   <button class="surface action-tile" data-action="display.off"><svg viewBox="0 0 24 24"><path d="M4 4h16v12H4zM8 20h8M12 16v4M3 3l18 18"/></svg><strong>Screen off</strong><span>Keep computer running</span></button>
@@ -27,14 +27,17 @@
  </div>
  <section class="surface timer"><div class="section-head"><div class="with-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13V9m0 0 3 2M9 2h6m-3 0v3"/></svg><h2>Sleep timer</h2></div><span id="timer-state" class="quiet">Off</span></div><p class="small">Good night after the time you choose. Your phone can disconnect.</p><div class="presets"><button data-minutes="15">15 min</button><button data-minutes="30">30 min</button><button data-minutes="60">60 min</button><button id="cancel-timer">Cancel</button></div></section>
 </div>
-<section id="settings" class="surface" hidden>
- <h2>Make it one tap</h2><p>Add the DozeDesk shortcut to iPhone Control Center. It opens this panel; no dedicated phone app required.</p>
- <a id="shortcut" class="primary" href="/remote/shortcut">Add to Shortcuts</a><a class="secondary" href="/remote/shortcut" download>Download file instead</a><p class="small" id="shortcut-note">Confirm Add Shortcut. If direct import is unavailable, download the file instead.</p>
- <label for="panel-url">Control panel URL</label><div class="copy-field"><input readonly id="panel-url"><button id="copy-url" class="secondary">Copy</button></div>
- <p class="small">Control Center → Add a Control → Shortcut → DozeDesk. You can also add this page to your Home Screen from Safari.</p><hr>
- <h2>Permissions</h2><p id="permissions" class="small">Display, audio, and sleep timer.</p><p class="small">Advanced media is opt-in on the computer: <code>dozedesk remote devices</code> then <code>dozedesk remote enable-media ID</code>. No arbitrary commands, shutdown or unlock.</p>
- <p class="small">Local HTTP is not encrypted. Use a trusted home network or your private Tailscale tunnel.</p>
-</section>
+<dialog id="settings" aria-labelledby="settings-title"><div class="sheet-head"><h2 id="settings-title">Settings</h2><button id="close-settings" class="icon-button" aria-label="Close settings">✕</button></div><div class="sheet-body">
+ <section class="settings-group"><h3>One-tap access</h3><p>Use your usual browser for both pairing and opening the remote.</p>
+ <a id="shortcut" class="primary" href="/remote/shortcut" download="DozeDesk.shortcut">Download signed shortcut</a>
+ <p class="small" id="shortcut-note">Open the signed file in Shortcuts and confirm Add Shortcut.</p>
+ <ol class="steps"><li>Open the downloaded file in Files or your browser's Downloads.</li><li>Confirm Add Shortcut.</li><li>In Control Center, add a Shortcut control and select DozeDesk.</li></ol>
+ <details><summary>Create it manually instead</summary><p>In Shortcuts, create a shortcut named DozeDesk. Add a URL action, paste the panel URL below, then add Open URLs using the previous action. No download is needed.</p></details>
+ <label for="panel-url">Panel URL</label><div class="copy-field"><input readonly id="panel-url"><button id="copy-url" class="secondary">Copy</button></div><p id="copy-status" class="small" role="status"></p>
+ <p class="small">Safari also supports Add to Home Screen. A different browser or standalone web app may require separate pairing.</p></section>
+ <section class="settings-group"><h3>Permissions</h3><p id="permissions">Display, audio, and sleep timer.</p><details><summary>Advanced media and privacy</summary><p>Media is enabled per device on the computer with <code>dozedesk remote enable-media ID</code>. Local HTTP is not encrypted. Use a trusted network or your private Tailscale tunnel.</p></details></section>
+ <div class="settings-version"><span>DozeDesk</span><span id="app-version">—</span></div></div></dialog>
+
 <div id="notice" role="status" aria-live="polite" class="notice" hidden></div>
-<footer>Private local connection <span>·</span> No cloud relay</footer>
+<footer>Local connection · No cloud relay</footer>
 </main><script src="/remote/app.js"></script></body></html>

@@ -1,6 +1,6 @@
 # DozeDesk — capabilities and daily use
 
-**Current release: v0.3.4.** [Documentation](README.md) · [iPhone guide](IOS.md) · [Operations](OPERATIONS.md)
+**Current release: v0.3.5.** [Documentation](README.md) · [iPhone guide](IOS.md) · [Operations](OPERATIONS.md)
 
 DozeDesk (formerly ScreenOff) is the local-first bedside remote. Since 0.3.1 the canonical repository, executable, package and application state use DozeDesk. Existing /sleep endpoint, browser cookies, device grants and network configuration are preserved on migration.
 
@@ -14,7 +14,7 @@ For a new installation, scan the normal QR and tap **Open DozeDesk**. The browse
 
 On Windows use the installed `dozedesk.exe remote pair`. The personalized option is macOS-only and optionally signs a URL-only launcher with Apple; the dedicated browser credential is never included. Otherwise a generic signed launcher asks for the panel URL once.
 
-Open DozeDesk in Safari using the QR code; use its settings button (•••) to download the signed Control Center launcher. Confirm Add Shortcut. In iPhone Control Center choose Add a Control → Shortcut → DozeDesk. This single entry opens the entire mobile panel. Keep your existing Screen Off shortcut if immediate display sleep is desirable. Home Screen web shortcuts are optional; Safari's standalone website may have a separate cookie store and require a new pairing invite. No dedicated phone app is required. Native iOS import and Control Center selection still require the user's confirmations.
+Open DozeDesk in the same browser you plan to use from your shortcut; use the settings button to download the signed Control Center launcher. Confirm Add Shortcut. In iPhone Control Center choose Add a Control → Shortcut → DozeDesk. This single entry opens the entire mobile panel. Keep your existing Screen Off shortcut if immediate display sleep is desirable. Home Screen web shortcuts are optional; a different browser or Safari's standalone website may have a separate cookie store and require a new pairing invite. No dedicated phone app is required. Native iOS import and Control Center selection still require the user's confirmations.
 
 The panel URL is permanent while the computer address stays unchanged. A QR invitation expires after ten minutes and can be used once. Browser credentials expire after 180 days or when browser storage is cleared, whichever comes first. If necessary, generate another QR. Tailscale mode requires a connected tailnet; the web launcher does not automatically connect or disconnect VPN. In Both mode the generated browser invite selects one configured endpoint (normally the pairing/LAN address), not an automatic failover between addresses.
 

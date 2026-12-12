@@ -1,6 +1,6 @@
 # DozeDesk system architecture
 
-**Current implementation: v0.3.4**, built with Go 1.26.12. This document describes implemented behavior, not a proposed future design. [Runtime lifecycle](socket-activation.md) · [API](../API.md) · [Security](../SECURITY.md) · [Validation](TESTING.md)
+**Current implementation: v0.3.5**, built with Go 1.26.12. This document describes implemented behavior, not a proposed future design. [Runtime lifecycle](socket-activation.md) · [API](../API.md) · [Security](../SECURITY.md) · [Validation](TESTING.md)
 
 ## Product boundary and design decisions
 

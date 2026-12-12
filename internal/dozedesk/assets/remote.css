@@ -42,3 +42,40 @@ code{overflow-wrap:anywhere;font-size:11px}
 .notice{position:sticky;bottom:max(8px,env(safe-area-inset-bottom));padding:12px 14px;background:var(--fg);color:var(--bg);border-radius:12px;font-size:13px;box-shadow:0 5px 16px #0002}
 footer{text-align:center;color:var(--muted);font-size:11px;margin:14px 0 0}footer span{padding:0 4px}
 @media(max-width:350px){main{padding-left:12px;padding-right:12px}.surface{padding:13px}h2{font-size:14px}.presets button{font-size:11px}.with-icon{gap:4px}}
+/* Bedside remote: restrained, high-contrast system typography and touch layout. */
+:root{--accent-ink:#15243a;--overlay:rgba(0,0,0,.62)}
+@media(prefers-color-scheme:light){:root{--accent-ink:#fff;--overlay:rgba(20,25,35,.38)}}
+body{font-size:16px;line-height:1.5}
+main{width:min(100%,480px);padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.top{margin-bottom:20px}.brandname{font-size:21px}.tagline{font-size:13px}
+.device{margin-bottom:16px}.device h1{font-size:26px}
+.surface{border-radius:16px;padding:15px}.sliders,.quick-actions{gap:10px}
+.sliders>.surface{display:flex;flex-direction:column}
+.slider-card output{margin:12px 0 8px;font-size:32px}
+.slider-card .secondary{margin-top:auto}
+input[type=range]{height:44px;touch-action:pan-y}
+.quiet,.small,.slider-card .small,.action-tile span,.slider-labels,footer{font-size:12px}
+.action-tile{min-height:110px}.presets{gap:8px}.presets button{min-height:44px}
+.primary{color:var(--accent-ink)!important;font-size:15px;text-decoration:none}
+button:active:not(:disabled),a.primary:active{filter:brightness(.92)}
+input[type=text],input[readonly]{font-size:16px}
+#settings{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,480px);max-width:100%;max-height:min(90vh,760px);max-height:min(90dvh,760px);padding:0;border:1px solid var(--edge);border-bottom:0;border-radius:22px 22px 0 0;background:var(--panel);color:var(--fg);overflow:auto;overscroll-behavior:contain}
+#settings::backdrop{background:var(--overlay)}
+.sheet-head{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:15px 20px 11px;background:var(--panel);border-bottom:1px solid var(--edge);z-index:1}
+.sheet-head h2{font-size:22px;letter-spacing:-.4px}.sheet-head .icon-button{background:var(--button);font-size:20px}
+.sheet-body{padding:2px 20px max(20px,env(safe-area-inset-bottom))}
+.settings-group{padding:17px 0;border-bottom:1px solid var(--edge)}
+.settings-group h3{margin:0 0 6px;font-size:16px;font-weight:650}
+.settings-group p{font-size:14px;line-height:1.55}.settings-group .small{font-size:13px}
+.steps{padding-left:22px;color:var(--muted);font-size:13px;line-height:1.65}
+details{margin:12px 0}summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--fg);font-size:14px;font-weight:600}
+.settings-version{display:flex;justify-content:space-between;padding-top:15px;color:var(--muted);font-size:13px}
+.copy-field .secondary{min-width:60px}.notice{z-index:2;max-width:100%}
+@media(min-width:600px){#settings{inset:0;margin:auto;max-height:85vh;border:1px solid var(--edge);border-radius:20px}}
+@media(max-width:350px){.surface{padding:12px}.sliders,.quick-actions{gap:8px}.presets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+.muted-status{font-size:12px;color:var(--muted);margin:-4px 0 2px}
+.slider-card.unavailable output{font-size:18px;letter-spacing:-.3px;color:var(--muted);min-height:38px;display:flex;align-items:center}
+.slider-card.unavailable input,.slider-card.unavailable .slider-labels,.slider-card.unavailable #dim{display:none}
+.slider-card.unavailable #brightness-note{margin:auto 0 0;line-height:1.55}

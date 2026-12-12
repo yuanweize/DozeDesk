@@ -1,6 +1,6 @@
 # Security and privacy
 
-**Current baseline: v0.3.4.** DozeDesk is a narrowly scoped controller for a trusted private LAN or Tailscale, not a general-purpose remote desktop or secure internet gateway. No public forwarding, shell execution, file browsing, OS shutdown or unlock. No analytics, account or cloud relay.
+**Current baseline: v0.3.5.** DozeDesk is a narrowly scoped controller for a trusted private LAN or Tailscale, not a general-purpose remote desktop or secure internet gateway. No public forwarding, shell execution, file browsing, OS shutdown or unlock. No analytics, account or cloud relay.
 
 ## Two separate credential systems
 

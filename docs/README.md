@@ -1,6 +1,6 @@
 # DozeDesk documentation
 
-Current released baseline: **v0.3.4**. Documentation on main includes post-release measurements and editorial improvements. Previously published ZIPs and tags are immutable snapshots; consult this index on GitHub for the maintained guides. The feature set is frozen; historical records are retained for engineering traceability, not current installation instructions.
+Current released baseline: **v0.3.5**. Documentation on main includes post-release measurements and editorial improvements. Previously published ZIPs and tags are immutable snapshots; consult this index on GitHub for the maintained guides. The feature set is frozen; historical records are retained for engineering traceability, not current installation instructions.
 
 ## Users
 
@@ -32,4 +32,4 @@ Current released baseline: **v0.3.4**. Documentation on main includes post-relea
 - [v0.3.2 security build audit](engineering/security-v0.3.2.md)
 - [Changelog](../CHANGELOG.md)
 
-Raw JSON evidence is under [evidence](evidence/). Original screenshots under [screenshots](screenshots/) are actual v0.3.0 mobile browser captures with the private host label redacted. Current release adds the display-action journal; v0.3.2 remains the last resource measurement baseline. Versioned reports and measurements are not retroactively rewritten to suggest they tested a newer build.
+Raw JSON evidence is under [evidence](evidence/). [Screenshots](screenshots/) include actual v0.3.0 and v0.3.5 browser captures, with private host labels and visible panel URL redacted where applicable. Current release adds the display-action journal; v0.3.2 remains the last resource measurement baseline. Versioned reports and measurements are not retroactively rewritten to suggest they tested a newer build.

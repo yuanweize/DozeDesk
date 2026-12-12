@@ -1,35 +1,51 @@
 "use strict";
 const $=id=>document.getElementById(id);
-let state=null,busy=false,poll=null,noticeTimer=null;
-const buttons=()=>Array.from(document.querySelectorAll('#controls button[data-action],#controls button[data-minutes]'));
+let state=null,online=false,busy=false,poll=null,noticeTimer=null,refreshing=null,revision=0;
+const dialog=$('settings');
+const actionButtons=()=>document.querySelectorAll('#controls button[data-action],#controls button[data-minutes]');
+const dragging=new Set();
 function notice(text){$('notice').textContent=text;$('notice').hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').hidden=true,5000)}
 async function request(path,data){
- const options={cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(10000)};
- if(data!==undefined)Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json','X-DozeDesk':'1'},body:JSON.stringify(data)});
- const r=await fetch('/remote/api/'+path,options);
- let json;try{json=await r.json()}catch{throw new Error('Invalid response from computer')}
- if(!r.ok||!json.ok){const e=new Error(json.error||'Some actions could not be completed');e.status=r.status;e.result=json;throw e}
- return json;
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
+ try{
+  const options={cache:'no-store',credentials:'same-origin',signal:controller.signal};
+  if(data!==undefined)Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json','X-DozeDesk':'1'},body:JSON.stringify(data)});
+  const r=await fetch('/remote/api/'+path,options);
+  let json;try{json=await r.json()}catch{throw new Error('Invalid response from computer')}
+  if(!r.ok||!json.ok){const e=new Error(json.error||'Some actions could not be completed');e.status=r.status;e.result=json;throw e}
+  return json;
+ }finally{clearTimeout(timeout)}
 }
-function showPair(){state=null;$('loading').hidden=true;$('controls').hidden=true;$('settings').hidden=true;$('pairing').hidden=false}
-function setOnline(online){$('connection-dot').classList.toggle('online',online);$('connection').textContent=online?(state.mode==='tailscale'?'Tailscale':'Local Wi-Fi'):'Disconnected'}
+function closeSettings(){if(dialog.open)dialog.close();$('options').setAttribute('aria-expanded','false')}
+function showPair(){revision++;state=null;online=false;closeSettings();$('loading').hidden=true;$('controls').hidden=true;$('pairing').hidden=false;$('options').disabled=true}
+function setOnline(value){online=value;$('connection-dot').classList.toggle('online',value);$('connection').textContent=value?(state.mode==='tailscale'?'Tailscale':'Local Wi-Fi'):'Disconnected';syncControls()}
+function syncControls(){
+ const blocked=busy||!online||!state;
+ $('controls').setAttribute('aria-busy',String(busy));
+ actionButtons().forEach(x=>{x.disabled=blocked||(x.hasAttribute('data-minutes')&&!!state?.timer&&!state.timer.owned)});
+ $('volume').disabled=blocked||!state?.audio||!state.volume_writable;
+ $('mute').disabled=blocked||!state?.audio;
+ $('brightness').disabled=blocked||typeof state?.brightness!=='number';
+ $('dim').disabled=$('brightness').disabled;
+ $('cancel-timer').disabled=blocked||!state?.timer||!state.timer.owned;
+ $('pair').disabled=busy;
+}
 function render(s){
- state=s;$('loading').hidden=true;$('pairing').hidden=true;$('controls').hidden=false;
+ state=s;$('loading').hidden=true;$('pairing').hidden=true;$('controls').hidden=false;$('options').disabled=false;
  $('host').textContent=s.host||'Computer';setOnline(true);
  const audio=s.audio;
- $('volume').disabled=!audio||!s.volume_writable;
- $('mute').disabled=!audio;
- if(audio){if(document.activeElement!==$('volume')){$('volume').value=audio.volume;$('volume-value').textContent=audio.volume+'%'}$('mute').textContent=audio.muted?'Unmute':'Mute';$('audio-note').hidden=s.volume_writable;if(!s.volume_writable)$('audio-note').textContent='Absolute volume not supported.'}
+ $('muted-status').hidden=!audio?.muted;
+ if(audio){if(!dragging.has('volume')){$('volume').value=audio.volume;$('volume-value').textContent=audio.volume+'%'}$('mute').textContent=audio.muted?'Unmute':'Mute';$('mute').setAttribute('aria-pressed',String(audio.muted));$('audio-note').hidden=s.volume_writable;if(!s.volume_writable)$('audio-note').textContent='Absolute volume not supported.'}
  else{$('volume-value').textContent='—';$('audio-note').hidden=false;$('audio-note').textContent='Volume unavailable on this output.'}
  const hasBrightness=typeof s.brightness==='number';
- $('brightness').disabled=!hasBrightness;$('dim').disabled=!hasBrightness;$('brightness-note').hidden=hasBrightness;
- if(hasBrightness){if(document.activeElement!==$('brightness')){$('brightness').value=s.brightness;$('brightness-value').textContent=s.brightness+'%'}}else $('brightness-value').textContent='—';
+ $('brightness-card').classList.toggle('unavailable',!hasBrightness);
+ $('brightness-note').hidden=hasBrightness;
+ if(hasBrightness){if(!dragging.has('brightness')){$('brightness').value=s.brightness;$('brightness-value').textContent=s.brightness+'%'}}else $('brightness-value').textContent='Unavailable';
  $('media').hidden=!s.media;
  $('permissions').textContent=s.advanced?'Display, audio, timer and supported media.':'Display, audio and sleep timer. Advanced media disabled.';
- $('shortcut-note').textContent=s.shortcut_preconfigured?'Confirm Add Shortcut. The panel URL is already configured. If direct import fails, use the download option.':'Confirm Add Shortcut and enter the panel URL once. If direct import fails, use the download option.';
- $('cancel-timer').disabled=!s.timer||!s.timer.owned;
- document.querySelectorAll('[data-minutes]').forEach(x=>x.disabled=!!s.timer&&!s.timer.owned);
- updateCountdown();
+ $('shortcut-note').textContent=s.shortcut_preconfigured?'The signed file already contains your panel URL.':'The generic signed file may ask for the panel URL once; copy it below.';
+ $('app-version').textContent=s.version||'—';
+ updateCountdown();syncControls();
 }
 function updateCountdown(){
  if(!state||!state.timer){$('timer-state').textContent='Off';return}
@@ -38,42 +54,58 @@ function updateCountdown(){
 }
 async function refresh(){
  if(busy||document.hidden)return;
- try{render(await request('state'))}
- catch(e){if(e.status===401){showPair();return}if(state){setOnline(false)}else{$('loading').hidden=false;$('loading').textContent='Computer unavailable. Reconnecting…';$('pairing').hidden=true}notice(e.message||'Computer not reachable')}
+ if(refreshing)return refreshing;
+ const r=revision;
+ refreshing=(async()=>{
+  try{const s=await request('state');if(r===revision&&!busy)render(s)}
+  catch(e){if(r!==revision||busy)return;if(e.status===401){showPair();return}
+   if(state){setOnline(false)}else{$('loading').hidden=false;$('loading').textContent='Computer unavailable. Reconnecting…';$('pairing').hidden=true}
+   notice(e.name==='AbortError'?'Computer did not respond':e.message||'Computer not reachable')
+  }
+ })();
+ try{await refreshing}finally{refreshing=null}
 }
 async function perform(action,extra={}){
- if(busy||!state)return;busy=true;
+ if(busy||!state||!online)return;
+ busy=true;revision++;syncControls();
  try{
   await request('action',{action,...extra});
   notice(action==='display.off'?'Display sleep requested':action==='scene.goodnight'?'Good night. Computer stays on.':'Done');
  }catch(e){if(e.status===401){showPair()}notice(e.message||'Request failed')}
- finally{busy=false;await refresh()}
+ finally{busy=false;syncControls();if(refreshing)await refreshing;await refresh()}
 }
 async function pair(code){
  if(!/^[a-f0-9]{64}$/.test(code)){notice('Invalid pairing code');return}
- if(busy)return;busy=true;
+ if(busy)return;busy=true;revision++;syncControls();
  try{await request('pair',{code,name:'Phone'});$('paircode').value='';$('pairing').hidden=true}
  catch(e){showPair();notice(e.message||'Pairing failed')}
- finally{busy=false;await refresh()}
+ finally{busy=false;syncControls();if(refreshing)await refreshing;await refresh()}
 }
 $('pair').onclick=()=>pair($('paircode').value.trim());
-$('options').onclick=()=>{if(!state){notice('Pair your phone first');return}$('settings').hidden=!$('settings').hidden;$('options').setAttribute('aria-expanded',String(!$('settings').hidden));if(!$('settings').hidden)$('settings').scrollIntoView({block:'nearest',behavior:'smooth'})};
+$('paircode').addEventListener('keydown',e=>{if(e.key==='Enter')pair($('paircode').value.trim())});
+$('options').disabled=true;
+$('options').onclick=()=>{if(!state)return;if(dialog.open){closeSettings();return}dialog.showModal();$('options').setAttribute('aria-expanded','true');$('close-settings').focus()};
+$('close-settings').onclick=closeSettings;
+dialog.addEventListener('close',()=>{$('options').setAttribute('aria-expanded','false');if(!$('options').disabled)$('options').focus()});
+dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeSettings()}});
 $('refresh').onclick=refresh;
 $('panel-url').value=location.origin+'/remote/';
-$('shortcut').href='shortcuts://import-shortcut/?name=DozeDesk&url='+encodeURIComponent(location.origin+'/remote/shortcut');
-$('copy-url').onclick=async()=>{try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText($('panel-url').value);else{$('panel-url').select();if(!document.execCommand('copy'))throw Error()}notice('URL copied')}catch{notice('Select and copy the URL manually')}};
+$('copy-url').onclick=async()=>{try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText($('panel-url').value);else{$('panel-url').select();if(!document.execCommand('copy'))throw Error()}$('copy-status').textContent='URL copied'}catch{$('copy-status').textContent='Select and copy the URL manually'}};
 document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>perform(b.dataset.action));
 document.querySelectorAll('[data-minutes]').forEach(b=>b.onclick=()=>perform('timer.set',{value:Number(b.dataset.minutes)}));
 $('cancel-timer').onclick=()=>perform('timer.cancel');
 $('mute').onclick=()=>{if(state?.audio)perform('audio.mute',{enabled:!state.audio.muted})};
 $('dim').onclick=()=>perform('display.brightness',{value:15});
 for(const [id,action] of [['volume','audio.volume'],['brightness','display.brightness']]){
- const el=$(id);el.oninput=()=>$(id+'-value').textContent=el.value+'%';
- el.onchange=()=>{const value=Number(el.value);el.blur();perform(action,{value})};
+ const el=$(id);el.onpointerdown=()=>dragging.add(id);el.onpointercancel=()=>{dragging.delete(id);if(state&&online)render(state)};el.onpointerup=()=>dragging.delete(id);
+ el.oninput=()=>{dragging.add(id);$(id+'-value').textContent=el.value+'%'};
+ el.onchange=()=>{const value=Number(el.value);dragging.delete(id);perform(action,{value})};
+ el.onblur=()=>dragging.delete(id);
 }
 function schedule(){clearInterval(poll);if(!document.hidden){poll=setInterval(refresh,15000);refresh()}}
 document.addEventListener('visibilitychange',schedule);
+window.addEventListener('pageshow',()=>{if(!document.hidden)refresh()});
 setInterval(()=>{if(!document.hidden)updateCountdown()},1000);
 const code=location.hash.slice(1);
 if(code){history.replaceState(null,'',location.pathname);pair(code)}else refresh();
-poll=setInterval(refresh,15000);
+if(!document.hidden)poll=setInterval(refresh,15000);
