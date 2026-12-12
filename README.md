@@ -214,7 +214,7 @@ CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o dozedesk ./cmd/dozedesk
 
 From the repository root, `./scripts/install.sh` (macOS) or `scripts/install.ps1` (Windows) builds from source and installs.
 
-Build release packages for macOS arm64/amd64 and Windows amd64/arm64 on a machine with Go and ZIP support:
+Build release packages for macOS arm64/amd64 and Windows amd64/arm64 on a machine with Go, Python 3 (documentation validation only) and ZIP support:
 
 ```bash
 ./scripts/package.sh

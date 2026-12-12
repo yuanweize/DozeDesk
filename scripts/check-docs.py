@@ -4,12 +4,18 @@
 Developer-only check; no network, external libraries, application state or
 runtime dependencies. This is not a full CommonMark parser or external URL checker.
 """
+import argparse
 from pathlib import Path
 import re
 import sys
 from urllib.parse import unquote, urlsplit
 
-ROOT = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1],
+                    help="repository or extracted distribution root")
+ROOT = parser.parse_args().root.resolve()
+if not (ROOT / "README.md").is_file():
+    parser.error("root must contain README.md")
 DOCS = sorted([*ROOT.glob("*.md"), *ROOT.glob("docs/**/*.md"),
                *ROOT.glob(".github/**/*.md")])
 LINK = re.compile(r'\]\(([^\s)]+)(?:\s+"[^"]*")?\)|\b(?:href|src)="([^"]+)"')

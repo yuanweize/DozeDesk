@@ -5,7 +5,8 @@
 ## Unreleased — documentation maintenance only
 
 - Consolidate current v0.3.2 architecture, runtime lifecycle, API, operations, test matrix, resource evidence and bilingual user guides.
-- Archive original v0.2.0 architecture as historical evidence. No runtime change or new release tag.
+- Archive original v0.2.0 architecture as historical evidence.
+- Ensure future native ZIP distributions include the documentation-linked policies and both bootstrap files; validate their local links before packaging. No runtime change or new release tag.
 
 ## 0.3.2 — Security maintenance
 

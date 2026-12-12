@@ -41,7 +41,7 @@ DOZEDESK_LAUNCHD_CI=1 go test ./internal/dozedesk -run '^TestNative(LaunchdInteg
 bash scripts/test-bootstrap.sh
 ```
 
-The Windows VM lifecycle script requires a disposable GitHub Actions runner; it rebuilds and installs the previous release, then migrates and uninstalls it. Do not run that script on a normal production desktop. The Windows bootstrap smoke script tests archive integrity. The release workflow checks tag/binary version, platform tests, native lifecycle, vulnerability scans and package construction before publishing.
+The Windows VM lifecycle script requires a disposable GitHub Actions runner; it rebuilds and installs the previous release, then migrates and uninstalls it. Do not run that script on a normal production desktop. The Windows bootstrap smoke script tests archive integrity. The release workflow checks tag/binary version, platform tests, native lifecycle, vulnerability scans and package construction before publishing. For future releases, the packaging script validates local document links in every staged native distribution before ZIP creation. Python 3 is a developer/CI requirement for this check, not an installed runtime dependency.
 
 ## Test coverage and invariants
 
