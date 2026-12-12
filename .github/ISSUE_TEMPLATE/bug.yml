@@ -1,0 +1,22 @@
+name: Bug report
+description: Report a reproducible ScreenOff problem
+labels: [bug]
+body:
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: ScreenOff version, OS, CPU architecture, iOS version, LAN or Tailscale.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps and expected/actual behavior
+      description: Do not include real API keys, private pairing links or personalized shortcuts.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Redacted diagnostic output

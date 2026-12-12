@@ -4,12 +4,19 @@
   <p><b>Your display. One tap. Nothing else sleeps.</b></p>
   <p>Local-first, lightweight display sleep from iPhone Shortcuts.</p>
   <p><a href="#quick-start">Quick start</a> · <a href="docs/README.zh-CN.md">简体中文</a> · <a href="docs/SECURITY.md">Security</a> · <a href="#troubleshooting">Troubleshooting</a></p>
-  <p>macOS · Windows · iPhone · Optional Tailscale · MIT</p>
+  <p>
+    <a href="https://github.com/yuanweize/ScreenOff/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/yuanweize/ScreenOff/actions/workflows/ci.yml/badge.svg"></a>
+    <a href="https://github.com/yuanweize/ScreenOff/releases"><img alt="Release" src="https://img.shields.io/github/v/release/yuanweize/ScreenOff?include_prereleases"></a>
+    <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
+    <img alt="Platforms" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-64748b">
+    <img alt="Go" src="https://img.shields.io/badge/Go-1.23%2B-00ADD8?logo=go">
+  </p>
+  <p><a href="https://github.com/yuanweize/ScreenOff/releases">Download</a> · <a href="https://github.com/yuanweize/ScreenOff/issues">Report an issue</a> · <a href="docs/engineering/socket-activation.md">Engineering evidence</a></p>
 </div>
 
 ScreenOff turns off a computer's displays without shutting down the computer. Scan a QR code from your computer, open the private pairing page, and import a native iPhone shortcut. No account, external relay, Docker, Python runtime, SSH or separate web server.
 
-> **Release status:** 0.2.0 development preview. macOS Apple Silicon host, Apple signing, authenticated HTTP, signed file delivery and real launchd on-demand activation/idle exit have been exercised. Windows x64/ARM64 binaries cross-compile; the Windows hosted-VM smoke workflow is configured but not yet run. Physical Windows monitor sleep and generic iPhone import still require device testing.
+> **Release status:** 0.2.x development preview. macOS Apple Silicon host, Apple signing, authenticated HTTP, signed file delivery and real launchd on-demand activation/idle exit have been exercised. Windows x64/ARM64 binaries cross-compile; Windows hosted-VM validation results are shown in the live CI workflow linked above. Physical Windows monitor sleep and generic iPhone import still require device testing.
 
 ## Features
 
@@ -25,7 +32,7 @@ ScreenOff turns off a computer's displays without shutting down the computer. Sc
 
 ### macOS (Apple Silicon or Intel)
 
-From the extracted platform release directory, run:
+Download the matching ZIP from [GitHub Releases](https://github.com/yuanweize/ScreenOff/releases), verify SHA256SUMS.txt if desired, extract, and run from the extracted directory:
 
 ```bash
 ./screenoff install
@@ -100,6 +107,12 @@ A browser cannot bypass Apple's import/permission confirmations. See [iPhone set
 macOS installs the CLI at `~/.local/bin/screenoff`. If that directory is not in PATH, use the full path. Windows installs the console CLI under `%APPDATA%\ScreenOff\bin\screenoff.exe`. No global PATH or shell policy is changed. On macOS, status/doctor triggers the worker; it exits automatically after the idle grace period. Socket registration requires the configured IP address to be present at login; reserve it in DHCP and re-run install if the address changes or launchd cannot bind it. Uninstall retains the executable so the CLI can be reused; remove the binaries manually if you no longer want them.
 
 The pairing link expires after 15 minutes. Run `screenoff pair` to replace it. The imported shortcut is not time-limited.
+
+## Why ScreenOff?
+
+Local-first control without a general-purpose remote shell, external relay or idle macOS application process. Cold HTTP activation measured 37–43 ms on an M4 Mac mini; physical panel behavior and other machines require separate validation.
+
+![Measured memory footprint](docs/engineering/memory-footprint.svg)
 
 ## Engineering evidence
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 — 2026-12-12
+
+- Public repository launch, live CI/release badges, security policy, issue/PR templates, and release validation.
+- Release archives isolated by version; source archive and SHA-256 manifest.
+- No change to macOS API protocol or existing pairing configuration.
+
 ## 0.2.0 — 2026-12-12
 
 - macOS launchd socket activation via the public launch_activate_socket API; 20-second idle exit.

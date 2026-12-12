@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 VERSION="$(go run . version)"
-OUT="$PWD/dist/release"
+OUT="$PWD/dist/release/v$VERSION"
 mkdir -p "$OUT"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -26,4 +26,5 @@ for os in darwin windows; do
     printf 'Built %s\n' "$OUT/$name.zip"
   done
 done
+git archive --format=zip --prefix="ScreenOff-v$VERSION/" -o "$OUT/ScreenOff-v$VERSION-source.zip" HEAD
 (cd "$OUT" && shasum -a 256 ./*.zip > SHA256SUMS.txt)
