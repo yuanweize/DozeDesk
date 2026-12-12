@@ -108,7 +108,7 @@ func (a *agent) handler(ep Endpoint) http.Handler {
 			jsonReply(w, 200, M{"ok": true, "action": "already-requested"})
 			return
 		}
-		if e := a.sleep(); e != nil {
+		if e := a.requestDisplaySleep("legacy", r.RemoteAddr, ""); e != nil {
 			log.Print("display sleep request failed")
 			jsonReply(w, 500, M{"ok": false, "error": "display sleep request failed"})
 			return

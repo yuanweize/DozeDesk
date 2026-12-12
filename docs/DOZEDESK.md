@@ -1,6 +1,6 @@
 # DozeDesk — capabilities and daily use
 
-**Current release: v0.3.2.** [Documentation](README.md) · [iPhone guide](IOS.md) · [Operations](OPERATIONS.md)
+**Current release: v0.3.3.** [Documentation](README.md) · [iPhone guide](IOS.md) · [Operations](OPERATIONS.md)
 
 DozeDesk (formerly ScreenOff) is the local-first bedside remote. Since 0.3.1 the canonical repository, executable, package and application state use DozeDesk. Existing /sleep endpoint, browser cookies, device grants and network configuration are preserved on migration.
 

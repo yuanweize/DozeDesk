@@ -2,11 +2,13 @@
 
 > Entries describe their original releases. For current behavior see the [documentation index](docs/README.md).
 
-## Unreleased — documentation maintenance only
+## 0.3.3 — Display diagnostics and complete distribution docs
 
 - Consolidate current v0.3.2 architecture, runtime lifecycle, API, operations, test matrix, resource evidence and bilingual user guides.
 - Archive original v0.2.0 architecture as historical evidence.
-- Ensure future native ZIP distributions include the documentation-linked policies and both bootstrap files; validate their local links before packaging. No runtime change or new release tag.
+- Ensure future native ZIP distributions include the documentation-linked policies and both bootstrap files; validate their local links before packaging.
+- Centralize native display requests behind a bounded local source/outcome journal; redact credentials and keep read-only requests side-effect free.
+- Add mocked regression tests for all display request sources, failure, rotation and credential isolation. No additional daemon or control capability.
 
 ## 0.3.2 — Security maintenance
 

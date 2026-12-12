@@ -22,7 +22,7 @@ import (
 	qrcode "github.com/skip2/go-qrcode"
 )
 
-const version = "0.3.2"
+const version = "0.3.3"
 const defaultPort = 18745
 const label = "eu.hktse.dozedesk"
 
@@ -491,7 +491,7 @@ func run() error {
 		}
 		if *purge {
 			// Keep the CLI executable so this works even when Windows is running it.
-			for _, name := range []string{"config.json", "pair.json", "pair", "runtime.log", "agent.log", "remote-devices", "remote-invites", "timer.pending", "timer-result.json"} {
+			for _, name := range []string{"config.json", "pair.json", "pair", "runtime.log", "agent.log", "remote-devices", "remote-invites", "timer.pending", "timer-result.json", displayAuditName, displayAuditName + ".previous"} {
 				if e := os.RemoveAll(filepath.Join(dir, name)); e != nil {
 					return e
 				}

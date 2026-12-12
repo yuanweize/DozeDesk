@@ -1,6 +1,6 @@
 # Security and privacy
 
-**Current baseline: v0.3.2.** DozeDesk is a narrowly scoped controller for a trusted private LAN or Tailscale, not a general-purpose remote desktop or secure internet gateway. No public forwarding, shell execution, file browsing, OS shutdown or unlock. No analytics, account or cloud relay.
+**Current baseline: v0.3.3.** DozeDesk is a narrowly scoped controller for a trusted private LAN or Tailscale, not a general-purpose remote desktop or secure internet gateway. No public forwarding, shell execution, file browsing, OS shutdown or unlock. No analytics, account or cloud relay.
 
 ## Two separate credential systems
 
@@ -51,3 +51,7 @@ One owner-bound timer, limited to 180 minutes; persisted until claimed. More tha
 Production v0.3.2 uses Go 1.26.12, with govulncheck 1.11.0 in native CI/release verification. Previous local Go 1.26.5 reported 22 reachable standard-library advisories; patched scan returned no known vulnerabilities. This is point-in-time static analysis, not a penetration test. See [security build audit](engineering/security-v0.3.2.md).
 
 Report privately via [security policy](../SECURITY.md). [API](API.md) · [Operations](OPERATIONS.md) · [Test boundaries](engineering/TESTING.md).
+
+## Display action diagnostics (v0.3.3)
+
+Only an authorized native display request is journaled, immediately before and after the OS call. The private local JSONL files contain UTC timestamp, fixed source, validated peer IP (where applicable), a 12-character device digest prefix and request outcome, not raw credentials, cookies, URL fragments or user-provided payloads. Rotate at 128 KiB, retain one previous file; total approximately 256 KiB. No new listener, polling or telemetry. A write failure is reported in the existing runtime log and does not block the requested display action. Purge removes both files. Treat peer addresses and diagnostic files as private.

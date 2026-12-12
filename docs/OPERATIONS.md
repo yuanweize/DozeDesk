@@ -1,6 +1,6 @@
 # Installation, migration and operations
 
-Current release: v0.3.2. Use the latest regular release through the [one-command installers](../README.md#quick-start). No Go runtime, administrator account, Python, Docker or separate server is needed for normal use.
+Current release: v0.3.3. Use the latest regular release through the [one-command installers](../README.md#quick-start). No Go runtime, administrator account, Python, Docker or separate server is needed for normal use.
 
 ## First install and update
 
@@ -62,3 +62,21 @@ Windows optional Private firewall configuration is in `scripts/install.ps1 -Allo
 Normal uninstall stops autostart and cancels pending timer, retains config and CLI for reuse. --purge also removes local pairing/device state, keys and logs, invalidating existing phone authorizations; it does not delete the CLI itself. Remove binaries manually if desired. Optional firewall rules are not silently removed; if created, remove the relevant named rule from elevated PowerShell. No user media files or system power settings are changed.
 
 [Security](SECURITY.md) · [Architecture](engineering/dozedesk-architecture.md) · [Testing](engineering/TESTING.md).
+
+## Unexpected display blanking
+
+DozeDesk v0.3.3 records display requests in two private local JSONL files, with no background collector. On macOS inspect them without activating the worker:
+
+```bash
+base="$HOME/Library/Application Support/DozeDesk"
+for f in "$base/display-actions.jsonl.previous" "$base/display-actions.jsonl"; do
+  if [ -f "$f" ]; then tail -n 40 "$f"; fi
+done
+launchctl print gui/$(id -u)/eu.hktse.dozedesk
+pmset -g assertions
+pmset -g custom
+```
+
+On Windows inspect `%APPDATA%\DozeDesk\display-actions.jsonl` and its previous file. Entries distinguish legacy, browser.display.off, browser.goodnight and timer.goodnight. A requested entry without an outcome may indicate interruption. native-request-accepted is not proof of actual panel power. Missing entries before 0.3.3, after rotation, or after a log-write failure cannot disprove earlier requests.
+
+If no matching DozeDesk event exists, compare the actual time with OS display/power logs and remote desktop or computer-use activity. Check any privacy/black-screen mode, display driver, cable/dock, refresh-rate configuration and monitor power. Do not disable remote access or change system sleep settings blindly.

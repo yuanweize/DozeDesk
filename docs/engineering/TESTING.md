@@ -1,8 +1,10 @@
 # Testing and release acceptance
 
-**Current baseline: v0.3.2.** Distinguish source checks, disposable VM integration, installed-host measurements and physical device acceptance. Passing CI does not establish every hardware capability.
+**Current baseline: v0.3.3.** Distinguish source checks, disposable VM integration, installed-host measurements and physical device acceptance. Passing CI does not establish every hardware capability.
 
 ## Verified evidence
+
+The table below retains the recorded v0.3.2 release evidence. v0.3.3 adds mocked display-audit source/outcome/rotation tests, and checks distribution-local document links. Consult the current tag workflow for new release results.
 
 | Check | Result and boundary |
 | --- | --- |

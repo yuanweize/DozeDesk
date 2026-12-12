@@ -85,7 +85,7 @@ func (a *agent) fireTimer(now time.Time) {
 	if ops == nil {
 		ops = nativeRemoteOps()
 	}
-	result := a.goodnight(ops, d.Advanced)
+	result := a.goodnight(ops, d.Advanced, "timer.goodnight", "", d.ID)
 	_ = writeJSON(filepath.Join(a.dir, "timer-result.json"), M{"due": t.Due, "completed": time.Now().Unix(), "result": result})
 }
 func (a *agent) timerLoop(ctx context.Context) {

@@ -1,6 +1,6 @@
 # Performance and resource footprint
 
-**Current baseline: v0.3.2, Go 1.26.12.** Measured on an actual Apple M4 Mac mini running macOS 27.0.1 on 2026-12-12. These are same-host HTTP measurements, not phone/WAN latency or a controlled comparison of programming languages.
+**Latest measured baseline: v0.3.2, Go 1.26.12.** v0.3.3 adds bounded on-action logging only; no new background worker or polling. Resource figures below remain version-specific. Measured on an actual Apple M4 Mac mini running macOS 27.0.1 on 2026-12-12. These are same-host HTTP measurements, not phone/WAN latency or a controlled comparison of programming languages.
 
 ![Actual v0.3.2 worker physical footprint](resources-v0.3.2.svg)
 

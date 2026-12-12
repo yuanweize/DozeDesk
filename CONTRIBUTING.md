@@ -1,6 +1,6 @@
 # Contributing to DozeDesk
 
-Current baseline v0.3.2. The feature set is frozen; maintenance, correctness, security and documentation are welcome. New feature proposals belong in the [roadmap](docs/ROADMAP.md), not silently enabled controls.
+Current baseline v0.3.3. The feature set is frozen; maintenance, correctness, security and documentation are welcome. New feature proposals belong in the [roadmap](docs/ROADMAP.md), not silently enabled controls.
 
 ## Before changing code
 

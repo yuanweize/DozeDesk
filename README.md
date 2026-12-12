@@ -16,7 +16,7 @@
 
 DozeDesk is a lightweight bedside computer remote: adjust system volume, mute, request display sleep, set a sleep timer and run Good Night without getting out of bed. Formerly ScreenOff. The existing Screen Off shortcut and legacy API still work; the installer migrates old local settings. Scan a QR code from your computer, open the private pairing page, and import a native iPhone shortcut. No account, external relay, Docker, Python runtime, SSH or separate web server.
 
-> **Current release: v0.3.2.** Go 1.26.12 security build; native macOS lifecycle and Windows VM migration/authorization tested. Physical Windows audio/display, iPhone import and hardware DDC acceptance remain conditional or pending. [Full test matrix](docs/engineering/TESTING.md).
+> **Current release: v0.3.3.** Go 1.26.12 maintenance build; native macOS lifecycle and Windows VM migration/authorization tested. Physical Windows audio/display, iPhone import and hardware DDC acceptance remain conditional or pending. [Full test matrix](docs/engineering/TESTING.md).
 
 ## From bed, in one tap
 
@@ -173,6 +173,8 @@ The browser launcher opens the panel, not a remote desktop. The separate legacy 
 Designed for a trusted home or office LAN or a private Tailscale network. On macOS, launchd binds only the configured private addresses and hands their sockets to the temporary worker; on Windows the agent binds those addresses itself. Both check the remote subnet and accept only authenticated allowlisted actions. LAN HTTP is not encrypted; do not use on untrusted Wi-Fi or expose to the internet. Prefer Tailscale when you need transport encryption or remote access. No UPnP, public tunnel or SSH is enabled. Browser grants expire after 180 days and can be individually revoked. Keep all pairing links and keys private. [Full security notes](docs/SECURITY.md).
 
 ## Troubleshooting
+
+For unexpected screen blanking, inspect the local bounded display-action journal (introduced in v0.3.3). It distinguishes direct shortcuts, browser actions and timer effects without recording credentials. See [display diagnostics](docs/OPERATIONS.md#unexpected-display-blanking).
 
 | Symptom | Check |
 | --- | --- |

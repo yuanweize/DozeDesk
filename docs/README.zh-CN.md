@@ -1,6 +1,6 @@
 # DozeDesk 中文使用与维护指南
 
-**当前正式版本：v0.3.2。** 这是为躺在床上看电影、听音乐、准备睡觉设计的轻量电脑遥控器，不是远程桌面。不需要安装独立手机 App，不需要云服务，默认局域网直连。
+**当前正式版本：v0.3.3。** 这是为躺在床上看电影、听音乐、准备睡觉设计的轻量电脑遥控器，不是远程桌面。不需要安装独立手机 App，不需要云服务，默认局域网直连。
 
 [English README](../README.md) · [全部文档](README.md) · [后续路线图](ROADMAP.md)
 
@@ -108,3 +108,7 @@ macOS CLI 为 `~/.local/bin/dozedesk`，配置目录为 `~/Library/Application S
 v0.3.2 三平台 CI、Windows VM 旧版迁移、macOS 原生 launchd、定时器 Worker 重启恢复、安装包校验及漏洞扫描均已通过。Windows 实体音频/显示器、iPhone 实际导入、DDC 硬件、整机休眠/重启及长期运行仍需要独立验收。未测试能力不标记为通过。详见 [测试报告](engineering/TESTING.md) 与 [完整运维指南](OPERATIONS.md)。
 
 当前功能冻结，不在本轮文档维护中增加新功能。
+
+## 意外黑屏排查
+
+v0.3.3 新增本地关屏事件日志 `display-actions.jsonl` 及上一份轮转文件。记录 UTC 时间、快捷指令/网页/定时器来源、请求 IP（如适用）、设备摘要前缀和系统调用结果；不记录密钥或 Cookie。两个文件总容量约 256 KiB，只有关屏操作才写入。通过日志可区分 DozeDesk 请求与其他软件或硬件黑屏，但不能确认物理显示器实际状态。详见 [排查方法](OPERATIONS.md#unexpected-display-blanking)。

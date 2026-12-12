@@ -1,6 +1,6 @@
 # DozeDesk system architecture
 
-**Current implementation: v0.3.2**, built with Go 1.26.12. This document describes implemented behavior, not a proposed future design. [Runtime lifecycle](socket-activation.md) · [API](../API.md) · [Security](../SECURITY.md) · [Validation](TESTING.md)
+**Current implementation: v0.3.3**, built with Go 1.26.12. This document describes implemented behavior, not a proposed future design. [Runtime lifecycle](socket-activation.md) · [API](../API.md) · [Security](../SECURITY.md) · [Validation](TESTING.md)
 
 ## Product boundary and design decisions
 
@@ -33,6 +33,7 @@ flowchart TD
 | `internal/dozedesk/cli.go` | Config, interface detection, CLI, health checks |
 | `server.go` | Exact address/subnet/Host checks, security headers, legacy API, pairing UI |
 | `remote.go` | One-time browser grants, cookie authentication, scoped actions, local device management |
+| `display_audit.go` | Central display request wrapper, source and outcome audit |
 | `timer.go` | Persistent single-owner timer, cancellation, late expiry, at-most-once execution |
 | `shortcut.go` | Embedded assets, QR pairing workflow and Apple signing |
 | `activation_darwin.go`, `socket_server.go` | Inherited listeners, connection tracking, idle lifecycle |
@@ -74,6 +75,7 @@ The per-user configuration directory is `~/Library/Application Support/DozeDesk`
 | `remote-devices/` | Device records, optional launcher and media override |
 | `timer.pending` | Owner digest and Unix due time |
 | `timer-result.json` | Last completed scene result (local record, not a live UI history API) |
+| `display-actions.jsonl`, `display-actions.jsonl.previous` | Bounded local display request/response journal |
 | `runtime.log`, `agent.log` | Local diagnostic logs where present |
 
 JSON writes use temporary files and rename. There is one timer per computer, 1–180 minutes, owner-controlled. A pending timer prevents the macOS worker from exiting; it survives worker restart. Before execution, check ownership/expiry and remove the pending file to claim at most once. More than five minutes late means discard. Crash after claim can cause a missed or partial scene, not automatic repetition. No OS wake lock or sleep policy change.

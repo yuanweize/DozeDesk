@@ -305,7 +305,7 @@ func (a *agent) remoteHandler(w http.ResponseWriter, r *http.Request, ep Endpoin
 	var err error
 	switch input.Action {
 	case "display.off":
-		err = a.sleep()
+		err = a.requestDisplaySleep("browser.display.off", r.RemoteAddr, d.ID)
 	case "audio.volume":
 		if input.Value == nil || *input.Value < 0 || *input.Value > 100 {
 			remoteError(w, 400, "Volume must be 0–100")
@@ -335,7 +335,7 @@ func (a *agent) remoteHandler(w http.ResponseWriter, r *http.Request, ep Endpoin
 		}
 		err = ops.media(input.Action)
 	case "scene.goodnight":
-		result := a.goodnight(ops, d.Advanced)
+		result := a.goodnight(ops, d.Advanced, "browser.goodnight", r.RemoteAddr, d.ID)
 		status := 200
 		if result["ok"] != true {
 			status = 502
@@ -360,7 +360,7 @@ func (a *agent) remoteHandler(w http.ResponseWriter, r *http.Request, ep Endpoin
 	}
 	jsonReply(w, 200, M{"ok": true, "action": input.Action})
 }
-func (a *agent) goodnight(ops *remoteOps, advanced bool) M {
+func (a *agent) goodnight(ops *remoteOps, advanced bool, source, peer, device string) M {
 	// No whole-system sleep, no arbitrary app launch. Always report individual outcomes.
 	pause := "not requested"
 	if advanced && ops.mediaAvailable() && explicitPauseAvailable() {
@@ -371,7 +371,7 @@ func (a *agent) goodnight(ops *remoteOps, advanced bool) M {
 		}
 	}
 	mute := ops.mute(true) == nil
-	off := a.sleep() == nil
+	off := a.requestDisplaySleep(source, peer, device) == nil
 	return M{"ok": mute && off && pause != "failed", "action": "scene.goodnight", "muted": mute, "display_sleep_requested": off, "media_pause": pause}
 }
 func remoteCommand(dir string, c Config, args []string) error {
