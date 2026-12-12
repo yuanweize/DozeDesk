@@ -16,7 +16,7 @@
 
 DozeDesk is a lightweight bedside computer remote: adjust system volume, mute, request display sleep, set a sleep timer and run Good Night without getting out of bed. Formerly ScreenOff. The existing Screen Off shortcut and legacy API still work; the installer migrates old local settings. Scan a QR code from your computer, open the private pairing page, and import a native iPhone shortcut. No account, external relay, Docker, Python runtime, SSH or separate web server.
 
-> **Current release: v0.3.3.** Go 1.26.12 maintenance build; native macOS lifecycle and Windows VM migration/authorization tested. Physical Windows audio/display, iPhone import and hardware DDC acceptance remain conditional or pending. [Full test matrix](docs/engineering/TESTING.md).
+> **Current release: v0.3.4.** Go 1.26.12 maintenance build; native macOS lifecycle and Windows VM migration/authorization tested. Physical Windows audio/display, iPhone import and hardware DDC acceptance remain conditional or pending. [Full test matrix](docs/engineering/TESTING.md).
 
 ## From bed, in one tap
 
@@ -101,7 +101,7 @@ This creates a program- and port-specific rule scoped to Private networks and Lo
 
 1. Connect the phone to the same trusted Wi-Fi (or selected tailnet).
 2. Scan the installer QR and choose **Open DozeDesk**. The browser pairs once; no manual API key entry.
-3. In DozeDesk, tap **•••** → **Get Control Center shortcut**, open the downloaded signed file, and confirm **Add Shortcut**. If using the generic template, paste the panel URL once.
+3. In DozeDesk, tap **•••** → **Add to Shortcuts**, then confirm **Add Shortcut**. If the OS does not support direct local import, use **Download file instead**. If using the generic template, paste the panel URL once.
 4. Open iPhone Control Center → Add a Control → Shortcut → DozeDesk. One entry opens the entire remote. Adding a Home Screen web app is optional.
 5. Keep the existing **Screen Off** shortcut if you want immediate display sleep without opening the panel.
 

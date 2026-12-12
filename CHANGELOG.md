@@ -2,6 +2,13 @@
 
 > Entries describe their original releases. For current behavior see the [documentation index](docs/README.md).
 
+## 0.3.4 — Shortcut launcher and in-place upgrade fixes
+
+- Correct the native URL action parameter (WFURLActionURL) and regenerate the signed generic launcher.
+- Use endpoint-specific URL-only signed launchers; allow the separate importer to retrieve them without a browser cookie. Control routes remain authenticated.
+- Attempt direct Shortcuts import, with a signed-file fallback. Actual iOS direct import remains an acceptance check.
+- Preserve existing macOS launchd sockets during same-definition upgrades and verify the running worker version; roll back on failure.
+
 ## 0.3.3 — Display diagnostics and complete distribution docs
 
 - Consolidate current v0.3.2 architecture, runtime lifecycle, API, operations, test matrix, resource evidence and bilingual user guides.

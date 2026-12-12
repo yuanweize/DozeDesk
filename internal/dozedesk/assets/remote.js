@@ -26,7 +26,7 @@ function render(s){
  if(hasBrightness){if(document.activeElement!==$('brightness')){$('brightness').value=s.brightness;$('brightness-value').textContent=s.brightness+'%'}}else $('brightness-value').textContent='—';
  $('media').hidden=!s.media;
  $('permissions').textContent=s.advanced?'Display, audio, timer and supported media.':'Display, audio and sleep timer. Advanced media disabled.';
- $('shortcut-note').textContent=s.shortcut_preconfigured?'Open the signed file and confirm Add Shortcut. The panel URL is already configured.':'Open the signed file, paste the panel URL once, and confirm Add Shortcut.';
+ $('shortcut-note').textContent=s.shortcut_preconfigured?'Confirm Add Shortcut. The panel URL is already configured. If direct import fails, use the download option.':'Confirm Add Shortcut and enter the panel URL once. If direct import fails, use the download option.';
  $('cancel-timer').disabled=!s.timer||!s.timer.owned;
  document.querySelectorAll('[data-minutes]').forEach(x=>x.disabled=!!s.timer&&!s.timer.owned);
  updateCountdown();
@@ -60,6 +60,7 @@ $('pair').onclick=()=>pair($('paircode').value.trim());
 $('options').onclick=()=>{if(!state){notice('Pair your phone first');return}$('settings').hidden=!$('settings').hidden;$('options').setAttribute('aria-expanded',String(!$('settings').hidden));if(!$('settings').hidden)$('settings').scrollIntoView({block:'nearest',behavior:'smooth'})};
 $('refresh').onclick=refresh;
 $('panel-url').value=location.origin+'/remote/';
+$('shortcut').href='shortcuts://import-shortcut/?name=DozeDesk&url='+encodeURIComponent(location.origin+'/remote/shortcut');
 $('copy-url').onclick=async()=>{try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText($('panel-url').value);else{$('panel-url').select();if(!document.execCommand('copy'))throw Error()}notice('URL copied')}catch{notice('Select and copy the URL manually')}};
 document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>perform(b.dataset.action));
 document.querySelectorAll('[data-minutes]').forEach(b=>b.onclick=()=>perform('timer.set',{value:Number(b.dataset.minutes)}));

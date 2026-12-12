@@ -232,3 +232,41 @@ func TestMediaPermissionDoesNotResurrectRevokedDevice(t *testing.T) {
 		t.Fatal("orphan override resurrected revoked device")
 	}
 }
+
+func TestLauncherCorrectURLFieldAndCookieFreeDelivery(t *testing.T) {
+	a, h, _, _, _ := remoteFixture(t)
+	base := a.config.Endpoints[0].URL(a.config.Port) + "/remote/"
+	for _, generic := range []bool{false, true} {
+		w := openWorkflow(base, generic)
+		actions := w["WFWorkflowActions"].([]M)
+		params := actions[0]["WFWorkflowActionParameters"].(M)
+		if _, ok := params["WFURL"]; ok {
+			t.Fatal("incorrect URL action key")
+		}
+		if params["WFURLActionURL"] == nil {
+			t.Fatal("missing URL action parameter")
+		}
+		if generic {
+			q := w["WFWorkflowImportQuestions"].([]M)
+			if q[0]["ParameterKey"] != "WFURLActionURL" {
+				t.Fatal("import question targets wrong parameter")
+			}
+		}
+		raw, _ := json.Marshal(w)
+		if !strings.Contains(string(raw), base) {
+			t.Fatal("missing endpoint")
+		}
+	}
+	// Simulate signed bytes, not a physical Apple import.
+	b := []byte(strings.Repeat("x", 2048))
+	if e := writeAtomic(launcherPath(a.dir, base), b, 0600); e != nil {
+		t.Fatal(e)
+	}
+	w := remoteReq(a, h, "GET", "/remote/shortcut", "", "", "", "", "")
+	if w.Code != 200 || w.Body.String() != string(b) || w.Header().Get("X-DozeDesk-Preconfigured") != "1" {
+		t.Fatal("cookie-free launcher unavailable", w.Code)
+	}
+	if w := remoteReq(a, h, "GET", "/remote/api/state", "", "", "", "", ""); w.Code != 401 {
+		t.Fatal("control authorization bypassed")
+	}
+}

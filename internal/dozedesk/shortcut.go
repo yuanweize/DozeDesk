@@ -119,11 +119,11 @@ func openWorkflow(url string, generic bool) M {
 	w := workflow("lan", "", "", false)
 	w["WFWorkflowName"] = "DozeDesk"
 	w["WFWorkflowActions"] = []M{
-		native("url", M{"WFURL": url, "UUID": u}),
+		native("url", M{"WFURLActionURL": literal(url), "UUID": u}),
 		native("openurl", M{"WFInput": M{"WFSerializationType": "WFTextTokenAttachment", "Value": ref(u, "URL")}}),
 	}
 	if generic {
-		w["WFWorkflowImportQuestions"] = []M{{"ActionIndex": 0, "Category": "Parameter", "ParameterKey": "WFURL", "Text": "Paste the DozeDesk control panel URL", "DefaultValue": ""}}
+		w["WFWorkflowImportQuestions"] = []M{{"ActionIndex": 0, "Category": "Parameter", "ParameterKey": "WFURLActionURL", "Text": "Paste the DozeDesk control panel URL", "DefaultValue": ""}}
 	}
 	return w
 }

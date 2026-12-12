@@ -1,6 +1,7 @@
 package dozedesk
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -60,6 +61,34 @@ func installAutostart(dir string, restoreConfig func() error) error {
 	target := launchTarget()
 	domain := fmt.Sprintf("gui/%d", os.Getuid())
 	wasLoaded := exec.Command("/bin/launchctl", "print", target).Run() == nil
+	// The exact same launchd definition can retain its socket ownership.
+	// Atomically replace the executable, drain the previous worker, and verify
+	// the new worker's actual version rather than tearing down the listener.
+	if wasLoaded && oldErr == nil && oldBinErr == nil && bytes.Equal(old, b) {
+		if e = writeAtomic(path, data, 0755); e != nil {
+			return e
+		}
+		restart := func() { _ = exec.Command("/bin/launchctl", "kill", "SIGTERM", target).Run() }
+		restart()
+		deadline := time.Now().Add(25 * time.Second)
+		for {
+			if e = localCheckVersion(c, version); e == nil {
+				fmt.Println("  CLI:", path, "(existing launchd sockets retained)")
+				return nil
+			}
+			if time.Now().After(deadline) {
+				break
+			}
+			time.Sleep(250 * time.Millisecond)
+		}
+		cause := fmt.Errorf("upgraded worker version check: %w", e)
+		restoreErr := errors.Join(restoreConfig(), writeAtomic(path, oldBin, 0755))
+		restart()
+		if restoreErr != nil {
+			return errors.Join(cause, restoreErr)
+		}
+		return cause
+	}
 	if wasLoaded {
 		if out, e := exec.Command("/bin/launchctl", "bootout", target).CombinedOutput(); e != nil {
 			return fmt.Errorf("stop existing agent: %w (%s)", e, out)

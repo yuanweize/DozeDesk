@@ -1,6 +1,6 @@
 # DozeDesk documentation
 
-Current released baseline: **v0.3.3**. Documentation on main includes post-release measurements and editorial improvements. Previously published ZIPs and tags are immutable snapshots; consult this index on GitHub for the maintained guides. The feature set is frozen; historical records are retained for engineering traceability, not current installation instructions.
+Current released baseline: **v0.3.4**. Documentation on main includes post-release measurements and editorial improvements. Previously published ZIPs and tags are immutable snapshots; consult this index on GitHub for the maintained guides. The feature set is frozen; historical records are retained for engineering traceability, not current installation instructions.
 
 ## Users
 

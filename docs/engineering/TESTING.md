@@ -1,6 +1,6 @@
 # Testing and release acceptance
 
-**Current baseline: v0.3.3.** Distinguish source checks, disposable VM integration, installed-host measurements and physical device acceptance. Passing CI does not establish every hardware capability.
+**Current baseline: v0.3.4.** Distinguish source checks, disposable VM integration, installed-host measurements and physical device acceptance. Passing CI does not establish every hardware capability.
 
 ## Verified evidence
 

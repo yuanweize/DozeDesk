@@ -1,6 +1,6 @@
 # DozeDesk 中文使用与维护指南
 
-**当前正式版本：v0.3.3。** 这是为躺在床上看电影、听音乐、准备睡觉设计的轻量电脑遥控器，不是远程桌面。不需要安装独立手机 App，不需要云服务，默认局域网直连。
+**当前正式版本：v0.3.4。** 这是为躺在床上看电影、听音乐、准备睡觉设计的轻量电脑遥控器，不是远程桌面。不需要安装独立手机 App，不需要云服务，默认局域网直连。
 
 [English README](../README.md) · [全部文档](README.md) · [后续路线图](ROADMAP.md)
 
@@ -26,7 +26,7 @@ $p = Join-Path ([IO.Path]::GetTempPath()) ("dozedesk-" + [guid]::NewGuid() + ".p
 
 1. iPhone 和电脑连接同一可信 Wi-Fi，扫描安装器二维码。
 2. 点击 **Open DozeDesk**，浏览器自动完成一次性配对，无须手动填写 Key。
-3. 在面板右上角 **•••** 中下载 **Get Control Center shortcut**，打开并确认添加。
+3. 在面板右上角 **•••** 点击 **Add to Shortcuts**，确认添加；如果系统不支持局域网直接导入，选择 **Download file instead** 后打开签名文件。
 4. 下拉 iPhone 控制中心，添加 Shortcut 控件并选择 DozeDesk。以后点击这一个入口即可打开整个面板。
 5. 可选保留原 Screen Off 独立快捷指令，直接请求关屏；主屏幕 Web App 也可选。
 

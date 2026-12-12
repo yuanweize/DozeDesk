@@ -1,6 +1,6 @@
 # Security and privacy
 
-**Current baseline: v0.3.3.** DozeDesk is a narrowly scoped controller for a trusted private LAN or Tailscale, not a general-purpose remote desktop or secure internet gateway. No public forwarding, shell execution, file browsing, OS shutdown or unlock. No analytics, account or cloud relay.
+**Current baseline: v0.3.4.** DozeDesk is a narrowly scoped controller for a trusted private LAN or Tailscale, not a general-purpose remote desktop or secure internet gateway. No public forwarding, shell execution, file browsing, OS shutdown or unlock. No analytics, account or cloud relay.
 
 ## Two separate credential systems
 
@@ -55,3 +55,7 @@ Report privately via [security policy](../SECURITY.md). [API](API.md) · [Operat
 ## Display action diagnostics (v0.3.3)
 
 Only an authorized native display request is journaled, immediately before and after the OS call. The private local JSONL files contain UTC timestamp, fixed source, validated peer IP (where applicable), a 12-character device digest prefix and request outcome, not raw credentials, cookies, URL fragments or user-provided payloads. Rotate at 128 KiB, retain one previous file; total approximately 256 KiB. No new listener, polling or telemetry. A write failure is reported in the existing runtime log and does not block the requested display action. Purge removes both files. Treat peer addresses and diagnostic files as private.
+
+## URL-only launcher delivery (v0.3.4)
+
+The launcher route is intentionally readable without a browser cookie on a configured control endpoint, because the separate Shortcuts importer does not inherit Safari cookies. It contains only the endpoint URL, which the requesting client already knows. It never contains an invite, API key or device cookie. All control and device state routes still require their existing credentials. Endpoint-specific signed files live under launchers-v2; obsolete per-device launcher files are no longer used.

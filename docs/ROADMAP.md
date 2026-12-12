@@ -1,6 +1,6 @@
 # Development freeze and future roadmap
 
-## Current release boundary: 0.3.3
+## Current release boundary: 0.3.4
 
 Maintenance and security patch only: naming migration, stale artifact cleanup, security review, regression tests, reproducible resource measurements and documentation. Current scope is sufficient for the bedside use case. Do not silently enable extra control permissions or install optional adapters.
 

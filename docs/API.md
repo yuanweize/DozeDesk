@@ -1,6 +1,6 @@
 # Local API reference
 
-Current contract: v0.3.3. The API is local HTTP on the configured exact private IPv4 address, default port 18745. Example addresses are illustrative. No public access, arbitrary command endpoint, CORS or TLS listener.
+Current contract: v0.3.4. The API is local HTTP on the configured exact private IPv4 address, default port 18745. Example addresses are illustrative. No public access, arbitrary command endpoint, CORS or TLS listener.
 
 ## Endpoints
 
@@ -13,7 +13,7 @@ Current contract: v0.3.3. The API is local HTTP on the configured exact private 
 | GET | `/remote/` and embedded CSS/JS/SVG | Private endpoint; page itself is not a control grant |
 | POST | `/remote/api/pair` | Single-use invitation in JSON + browser mutation headers |
 | GET | `/remote/api/state` | Device cookie |
-| GET | `/remote/shortcut` | Device cookie |
+| GET | `/remote/shortcut` | Private endpoint; URL-only launcher, no cookie required |
 | POST | `/remote/api/action` | Device cookie + browser mutation headers |
 
 All requests must originate within the configured subnet and use the exact Host address/port. An Origin, if present, must match. Browser POSTs additionally require the exact Origin and `X-DozeDesk: 1`. A pairing-only interface does not serve remote controls. Legacy key and device cookie are not interchangeable.

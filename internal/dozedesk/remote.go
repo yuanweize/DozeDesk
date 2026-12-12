@@ -115,13 +115,13 @@ func remotePair(dir string, c Config, advanced, personal bool) (string, error) {
 	}
 	inv := remoteInvite{Expires: time.Now().Add(10 * time.Minute).Unix(), Advanced: advanced}
 	if personal {
-		path := filepath.Join(dir, "remote-invites", digest(code)+".shortcut")
-		if e = signShortcut(openWorkflow(base, false), path); e == nil {
+		if e = prepareLauncher(dir, base); e == nil {
 			inv.Shortcut = true
 		} else {
-			fmt.Fprintln(os.Stderr, "Warning: using generic Open DozeDesk shortcut:", e)
+			fmt.Fprintln(os.Stderr, "Warning: using generic DozeDesk shortcut:", e)
 		}
 	}
+
 	inv.Expires = time.Now().Add(10 * time.Minute).Unix()
 	if e = writeJSON(filepath.Join(dir, "remote-invites", digest(code)+".json"), inv); e != nil {
 		return "", e
@@ -186,16 +186,7 @@ func (a *agent) redeem(w http.ResponseWriter, r *http.Request) {
 		name = "Phone"
 	}
 	d := deviceRecord{ID: id, Name: name, Expires: time.Now().Add(remoteLifetime).Unix(), Advanced: inv.Advanced}
-	if inv.Shortcut {
-		src := filepath.Join(a.dir, "remote-invites", digest(body.Code)+".shortcut")
-		dst := filepath.Join(a.dir, "remote-devices", id+".shortcut")
-		if data, err := os.ReadFile(src); err == nil {
-			if writeAtomic(dst, data, 0600) == nil {
-				d.Shortcut = true
-			}
-		}
-		_ = os.Remove(src)
-	}
+
 	if e = writeJSON(devicePath(a.dir, id), d); e != nil {
 		remoteError(w, 500, "Pairing failed; create a new link")
 		return
@@ -207,6 +198,22 @@ func (a *agent) remoteHandler(w http.ResponseWriter, r *http.Request, ep Endpoin
 	path := r.URL.Path
 	if ep.Mode == "pair-only" {
 		remoteError(w, 404, "Unavailable on pairing-only interface")
+		return
+	}
+	// The launcher contains only this endpoint's URL, never authorization.
+	// The Shortcuts importer is a separate app and does not inherit Safari cookies.
+	if path == "/remote/shortcut" && r.Method == "GET" {
+		b, personal, e := launcherFile(a.dir, ep.URL(a.config.Port)+"/remote/")
+		if e != nil {
+			remoteError(w, 503, "Shortcut unavailable")
+			return
+		}
+		w.Header().Set("Content-Type", "application/octet-stream")
+		w.Header().Set("Content-Disposition", "attachment; filename=DozeDesk.shortcut")
+		if personal {
+			w.Header().Set("X-DozeDesk-Preconfigured", "1")
+		}
+		_, _ = w.Write(b)
 		return
 	}
 	if r.Method == "GET" {
@@ -241,23 +248,7 @@ func (a *agent) remoteHandler(w http.ResponseWriter, r *http.Request, ep Endpoin
 		remoteError(w, 401, "Pair this phone first")
 		return
 	}
-	if path == "/remote/shortcut" && r.Method == "GET" {
-		b, e := assets.ReadFile("assets/templates/remote.shortcut")
-		if d.Shortcut {
-			if signed, err := os.ReadFile(filepath.Join(a.dir, "remote-devices", d.ID+".shortcut")); err == nil {
-				b = signed
-				e = nil
-			}
-		}
-		if e != nil {
-			remoteError(w, 503, "Shortcut unavailable")
-			return
-		}
-		w.Header().Set("Content-Type", "application/octet-stream")
-		w.Header().Set("Content-Disposition", "attachment; filename=DozeDesk.shortcut")
-		_, _ = w.Write(b)
-		return
-	}
+
 	ops := a.remote
 	if ops == nil {
 		ops = nativeRemoteOps()
@@ -281,7 +272,7 @@ func (a *agent) remoteHandler(w http.ResponseWriter, r *http.Request, ep Endpoin
 			av = audio
 		}
 		host, _ := os.Hostname()
-		jsonReply(w, 200, M{"ok": true, "host": host, "version": version, "mode": ep.Mode, "audio": av, "brightness": brightness, "media": d.Advanced && ops.mediaAvailable(), "advanced": d.Advanced, "shortcut_preconfigured": d.Shortcut, "volume_writable": volumeWritable(), "timer": a.timerStatus(d.ID)})
+		jsonReply(w, 200, M{"ok": true, "host": host, "version": version, "mode": ep.Mode, "audio": av, "brightness": brightness, "media": d.Advanced && ops.mediaAvailable(), "advanced": d.Advanced, "shortcut_preconfigured": launcherReady(a.dir, ep.URL(a.config.Port)+"/remote/"), "volume_writable": volumeWritable(), "timer": a.timerStatus(d.ID)})
 		return
 	}
 	if path != "/remote/api/action" || r.Method != "POST" {
@@ -396,6 +387,20 @@ func remoteCommand(dir string, c Config, args []string) error {
 		return nil
 	}
 	switch args[0] {
+	case "launcher":
+		if len(args) != 1 {
+			return errors.New("usage: dozedesk remote launcher")
+		}
+		for _, ep := range c.Endpoints {
+			if ep.Mode != "pair-only" {
+				base := ep.URL(c.Port) + "/remote/"
+				if e := prepareLauncher(dir, base); e != nil {
+					return e
+				}
+				fmt.Println("Signed launcher ready:", base)
+			}
+		}
+		return nil
 	case "devices":
 		files, e := os.ReadDir(filepath.Join(dir, "remote-devices"))
 		if os.IsNotExist(e) {
@@ -430,6 +435,6 @@ func remoteCommand(dir string, c Config, args []string) error {
 		_ = d
 		return writeJSON(filepath.Join(dir, "remote-devices", id+".media.json"), M{"advanced": args[0] == "enable-media"})
 	default:
-		return errors.New("remote pair [--advanced] | devices | revoke ID | enable-media ID | disable-media ID")
+		return errors.New("remote pair [--advanced] | launcher | devices | revoke ID | enable-media ID | disable-media ID")
 	}
 }

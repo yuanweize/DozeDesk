@@ -1,6 +1,6 @@
 # DozeDesk system architecture
 
-**Current implementation: v0.3.3**, built with Go 1.26.12. This document describes implemented behavior, not a proposed future design. [Runtime lifecycle](socket-activation.md) · [API](../API.md) · [Security](../SECURITY.md) · [Validation](TESTING.md)
+**Current implementation: v0.3.4**, built with Go 1.26.12. This document describes implemented behavior, not a proposed future design. [Runtime lifecycle](socket-activation.md) · [API](../API.md) · [Security](../SECURITY.md) · [Validation](TESTING.md)
 
 ## Product boundary and design decisions
 
@@ -72,7 +72,8 @@ The per-user configuration directory is `~/Library/Application Support/DozeDesk`
 | `config.json` | Schema version, legacy token, port, endpoints and pairing IP |
 | `pair.json`, `pair/` | Current legacy pairing capability and optional personalized files |
 | `remote-invites/` | Hash-indexed expiring one-time invitations, optional URL-only signed file |
-| `remote-devices/` | Device records, optional launcher and media override |
+| `remote-devices/` | Device records, media override (obsolete per-device launcher files are no longer used) |
+| `launchers-v2/` | Endpoint-specific signed URL-only launcher cache |
 | `timer.pending` | Owner digest and Unix due time |
 | `timer-result.json` | Last completed scene result (local record, not a live UI history API) |
 | `display-actions.jsonl`, `display-actions.jsonl.previous` | Bounded local display request/response journal |

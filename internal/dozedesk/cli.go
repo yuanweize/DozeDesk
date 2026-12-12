@@ -22,7 +22,7 @@ import (
 	qrcode "github.com/skip2/go-qrcode"
 )
 
-const version = "0.3.3"
+const version = "0.3.4"
 const defaultPort = 18745
 const label = "eu.hktse.dozedesk"
 
@@ -255,7 +255,8 @@ func chooseEndpoints(mode, lanIP string) ([]Endpoint, string, error) {
 	}
 	return out, pair, nil
 }
-func localCheck(c Config) error {
+func localCheck(c Config) error { return localCheckVersion(c, "") }
+func localCheckVersion(c Config, want string) error {
 	client := http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{Proxy: nil}}
 	for _, ep := range c.Endpoints {
 		if ep.Mode == "pair-only" {
@@ -267,11 +268,25 @@ func localCheck(c Config) error {
 		if e != nil {
 			return e
 		}
-		io.Copy(io.Discard, r.Body)
+		var status struct {
+			Version string `json:"version"`
+		}
+		if want != "" {
+			e = json.NewDecoder(io.LimitReader(r.Body, 8192)).Decode(&status)
+		} else {
+			_, e = io.Copy(io.Discard, r.Body)
+		}
 		r.Body.Close()
 		if r.StatusCode != 200 {
 			return fmt.Errorf("%s returned %d", ep.IP, r.StatusCode)
 		}
+		if e != nil {
+			return e
+		}
+		if want != "" && status.Version != want {
+			return fmt.Errorf("worker version %q, want %q", status.Version, want)
+		}
+
 	}
 	return nil
 }
@@ -437,7 +452,7 @@ func run() error {
 		return e
 	}
 	if len(os.Args) < 2 {
-		fmt.Println("DozeDesk " + version + "\n  install [--mode lan|tailscale|both] [--personalized|--generic]\n  pair [--personalized]     New 15-minute QR / import page\n  remote pair [--advanced]  Pair DozeDesk web remote\n  remote devices | revoke ID | enable-media ID | disable-media ID\n  status | doctor          Read-only health check\n  uninstall [--purge]      Remove autostart (purge removes settings)\n  serve                    Internal background agent")
+		fmt.Println("DozeDesk " + version + "\n  install [--mode lan|tailscale|both] [--personalized|--generic]\n  pair [--personalized]     New 15-minute QR / import page\n  remote pair [--advanced]  Pair DozeDesk web remote\n  remote launcher | devices | revoke ID | enable-media ID | disable-media ID\n  status | doctor          Read-only health check\n  uninstall [--purge]      Remove autostart (purge removes settings)\n  serve                    Internal background agent")
 		return nil
 	}
 	switch os.Args[1] {
@@ -491,7 +506,7 @@ func run() error {
 		}
 		if *purge {
 			// Keep the CLI executable so this works even when Windows is running it.
-			for _, name := range []string{"config.json", "pair.json", "pair", "runtime.log", "agent.log", "remote-devices", "remote-invites", "timer.pending", "timer-result.json", displayAuditName, displayAuditName + ".previous"} {
+			for _, name := range []string{"config.json", "pair.json", "pair", "runtime.log", "agent.log", "remote-devices", "remote-invites", "launchers-v2", "timer.pending", "timer-result.json", displayAuditName, displayAuditName + ".previous"} {
 				if e := os.RemoveAll(filepath.Join(dir, name)); e != nil {
 					return e
 				}
