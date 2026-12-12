@@ -1,33 +1,41 @@
-# iPhone pairing and shortcuts
+# iPhone: one-tap computer remote
 
-For the new DozeDesk browser remote and one Control Center launcher, see [DozeDesk](DOZEDESK.md). This page documents the original immediate Screen Off shortcut, which remains compatible.
+DozeDesk v0.3.2 requires no dedicated mobile app. The recommended entrance is a single Control Center shortcut opening the browser panel. Keep the separate Screen Off shortcut only if you want immediate display sleep without opening the panel.
 
-DozeDesk offers two modes. Choose the transport on the desktop installer, not on the phone:
+## 1. Pair the phone
 
-- LAN: direct IPv4 HTTP to the local computer. No VPN action.
-- Tailscale: direct HTTP through the Tailscale encrypted tunnel. Requires Tailscale installed and signed in on iPhone and desktop.
+Connect to the same trusted Wi-Fi (LAN default), or to the selected Tailscale network. Scan the installer QR and tap **Open DozeDesk**. The browser redeems a one-time invitation automatically, without entering a key. The browser invitation expires after ten minutes (legacy pairing page after fifteen).
 
-## Import
+For an already installed computer, generate a fresh direct invite:
 
-Scan the terminal QR or open the displayed pairing URL. The page is hosted by the same agent. Tap the button and open the downloaded signed .shortcut file. Confirm Add Shortcut. For generic templates paste the URL and complete Authorization value into the two Apple import questions.
+```bash
+~/.local/bin/dozedesk remote pair --personalized
+```
 
-On macOS, `--personalized` creates a signed file with these values already embedded. Apple receives the file for validation. Generic templates omit both values until the phone's import step.
+On Windows use `dozedesk.exe remote pair` (full installed path if needed). The Mac option signs a launcher with the panel URL only; no device cookie or API key is embedded. If signing is unavailable, the generic signed launcher asks for the panel URL once.
 
-Apple's signing and import confirmations are intentional platform requirements:
-- https://support.apple.com/en-gb/guide/shortcuts-mac/apd455c82f02/mac
-- https://support.apple.com/guide/shortcuts/apdf330fd3a0/ios
-- https://support.apple.com/guide/shortcuts/apd735880972/ios
+## 2. Add a single Control Center entry
 
-## Home Screen artwork
+Open the paired panel in Safari, tap **•••** and **Get Control Center shortcut**. Open the downloaded signed file in Shortcuts and confirm Add Shortcut; if the generic file asks for a URL, copy the panel URL from settings. Open Control Center, add a Shortcut control and select DozeDesk. Apple confirmation and control selection are manual platform steps.
 
-The single canonical artwork is SVG. For iOS Home Screen photo selection, tap Save Home Screen image to export a PNG from that SVG locally in the browser, then save it to Photos/Files. No separately designed raster icon is stored. In the shortcut's menu select Add to Home Screen, tap the icon preview, and choose the photo/file. The .shortcut file itself uses the standard Apple shortcut icon; the custom picture is not silently installed into the system launcher.
+Use the same Safari context for the launcher and pairing. A Home Screen web app is optional; its cookie storage may differ and require another invite. The panel is not an offline PWA. Browser authorization lasts up to 180 days or until revoked/cleared. New phone, changed address or cleared cookies may require fresh pairing.
 
-## Test checklist
+## 3. Optional immediate Screen Off shortcut
 
-1. LAN: turn Tailscale off on the phone, tap shortcut, grant network permission, verify the display sleeps and Mac/PC stays online.
-2. LAN: move mouse to wake display.
-3. Tailscale: with VPN connected, verify it remains connected after successful execution.
-4. Tailscale: with VPN disconnected, verify it connects temporarily and returns to disconnected after success.
-5. Tailscale: simulate unreachable server; note that iOS may stop before Disconnect. Manually restore VPN if needed.
+Run `dozedesk pair` (or Mac `dozedesk pair --personalized`) and use the legacy download from the initial pairing page. Generic LAN/Tailscale templates ask for complete /sleep URL and Authorization (including Bearer) once. A personalized legacy file embeds the key and sends it to Apple for signing; this is optional and distinct from URL-only browser launcher signing.
 
-Tailscale native Shortcuts documentation: https://tailscale.com/docs/features/mac-ios-shortcuts
+LAN shortcut does not call Tailscale. Legacy Tailscale shortcut checks the current VPN state; if disconnected, it requests connection, waits five seconds, requests sleep and disconnects on normal success. If already connected, it leaves it connected. On network/intent error iOS can stop before disconnect; manually restore VPN if needed. The **browser launcher does not manage VPN automatically**; keep Tailscale connected while using a tailnet panel.
+
+Optional Home Screen artwork: the legacy pairing page exports PNG from the canonical SVG in the browser. Choose it manually in the shortcut's Add to Home Screen icon preview. The signed file itself uses the standard Apple shortcut icon.
+
+## 4. Acceptance checklist
+
+- Pair in Safari, open/reopen panel from Control Center, verify state and a reversible volume adjustment.
+- Verify old direct screen-off request, wake with physical mouse/keyboard, and check computer stays online subject to existing power policy.
+- Schedule and cancel timer; verify a real timer only when ready for mute/display sleep.
+- Test VPN connected/disconnected branches only if Tailscale is used.
+- Test standalone Home Screen separately if desired.
+
+The signed templates and desktop/browser delivery were tested; this full physical iPhone checklist remains an acceptance task, not a claim of completed tests.
+
+[Apple Control Center](https://support.apple.com/guide/shortcuts/run-shortcuts-from-control-center-apd06a9201d4/ios) · [Apple signing](https://support.apple.com/en-gb/guide/shortcuts-mac/apd455c82f02/mac) · [Tailscale Shortcuts](https://tailscale.com/docs/features/mac-ios-shortcuts) · [Features](DOZEDESK.md).

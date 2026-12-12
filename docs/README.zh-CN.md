@@ -1,12 +1,8 @@
-# DozeDesk 中文使用说明
+# DozeDesk 中文使用与维护指南
 
-默认局域网直连，一次安装，iPhone 主屏幕一键请求显示器休眠，电脑继续按原本的电源设置运行。
+**当前正式版本：v0.3.2。** 这是为躺在床上看电影、听音乐、准备睡觉设计的轻量电脑遥控器，不是远程桌面。不需要安装独立手机 App，不需要云服务，默认局域网直连。
 
-## 躺在床上，一个入口控制电脑
-
-新版 DozeDesk（原 ScreenOff）保留原关屏快捷指令，同时提供网页音量、静音、关屏、睡前场景和持久化定时器。显示器硬件亮度和媒体控制根据实际适配器启用。手机不需要安装独立 App。首次扫码配对后，在网页设置下载 DozeDesk 快捷指令并添加到 iPhone 控制中心。
-
-现有 Mac 用户运行 `~/.local/bin/dozedesk remote pair --personalized`，Windows 用户运行 `dozedesk.exe remote pair`。原关屏 Key 不会自动获得高级权限。详见 [完整功能和限制](DOZEDESK.md)。
+[English README](../README.md) · [全部文档](README.md) · [后续路线图](ROADMAP.md)
 
 ## 一键安装与更新
 
@@ -22,48 +18,93 @@ Windows PowerShell：
 $p = Join-Path ([IO.Path]::GetTempPath()) ("dozedesk-" + [guid]::NewGuid() + ".ps1"); Invoke-WebRequest -UseBasicParsing https://github.com/yuanweize/DozeDesk/releases/latest/download/bootstrap.ps1 -OutFile $p -ErrorAction Stop; try { powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p } finally { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue }
 ```
 
-自动识别架构、下载、SHA-256 校验、解压、交互式安装并清理临时文件。不需要安装 Go。自动选择最新正式发行版；重复运行同一命令即升级，默认保留现有地址、端口、密钥和网络模式。无需修改命令中的版本号。[手动下载](https://github.com/yuanweize/DozeDesk/releases/latest)。
+自动选择最新正式发行版和 CPU 架构、下载、SHA-256 校验、解压、安装、清理。普通使用不需要 Go、Python、Docker 或管理员权限。[手动下载](https://github.com/yuanweize/DozeDesk/releases/latest)。首次选择 LAN（默认）、Tailscale 或 Both，默认端口 18745。重复执行同一命令升级，原网络模式、IP、端口、密钥及设备授权默认保留。
 
-## 安装
+原 ScreenOff 自动迁移为 DozeDesk；迁移前要求没有待执行旧定时器及冲突配置目录。新服务健康检查成功后清理旧服务和程序。不要用旧版二进制直接降级覆盖新版状态。详见 [运维与迁移](OPERATIONS.md)。
 
-macOS 下载对应架构发行包解压后在 Terminal 中运行：
+## 手机：一个入口控制电脑
+
+1. iPhone 和电脑连接同一可信 Wi-Fi，扫描安装器二维码。
+2. 点击 **Open DozeDesk**，浏览器自动完成一次性配对，无须手动填写 Key。
+3. 在面板右上角 **•••** 中下载 **Get Control Center shortcut**，打开并确认添加。
+4. 下拉 iPhone 控制中心，添加 Shortcut 控件并选择 DozeDesk。以后点击这一个入口即可打开整个面板。
+5. 可选保留原 Screen Off 独立快捷指令，直接请求关屏；主屏幕 Web App 也可选。
+
+已安装用户可直接生成新的配对二维码：
 
 ```bash
-./dozedesk install
+~/.local/bin/dozedesk remote pair --personalized
 ```
 
-源码目录也可直接运行 `./scripts/install.sh`。安装器自动识别当前默认路由的私有 IPv4 地址，支持 LAN（默认）、Tailscale、Both。Mac 可选择个性化签名，Apple 会收到一份包含专用关屏凭据的快捷指令用于签名验证；若不希望提交凭据，选择通用签名模板。
+Windows 使用安装目录中的 `dozedesk.exe remote pair`。Mac 的个性化浏览器启动器只包含 URL，不包含设备 Cookie 或 API Key；通用签名模板需要一次性填写面板 URL。注意：如果选择对旧版 Screen Off 指令个性化签名，则其专用关屏 Key 会随指令交给 Apple 签名；可选通用模板避免。所有系统导入确认仍由用户完成。
 
-Windows 下载对应架构 ZIP，解压后在 CMD 中运行 `dozedesk.exe install` 或 `install.cmd`；源代码安装使用 PowerShell 中的 `scripts\install.ps1`。Windows 原生不能动态签名 iOS 快捷指令，因此使用项目自带的无密钥签名模板，导入时一次性粘贴配对网页显示的 URL 和 Authorization。不需要重新选择网络模式。
+浏览器邀请有效 10 分钟且只能使用一次；旧关屏配对网页有效 15 分钟。设备授权最长 180 天。更换地址、清除 Cookie 或使用独立主屏幕 Web App 时可能需要重新配对。详细步骤见 [iPhone 指南](IOS.md)。
 
-## 手机操作
+## 当前功能与兼容性
 
-1. iPhone 与电脑连接同一可信 Wi-Fi，扫描 CLI 二维码。
-2. 打开私有配对网页，点击 Add to Shortcuts。
-3. 若 Safari 下载文件，在“文件”中打开并确认添加。iOS 首次运行可能要求网络权限。
-4. 将快捷指令添加到主屏幕；可从配对网页下载 SVG 或按需导出同款主屏幕图片。
+| 功能 | macOS | Windows |
+| --- | --- | --- |
+| 关屏 | pmset 请求显示器休眠 | Win32 显示器电源请求 |
+| 音量与静音 | 系统 AppleScript，需可调输出设备 | Core Audio；x64 音量/静音，ARM64 读取/静音 |
+| 亮度 | 可选 m1ddc 及兼容 DDC 显示器 | DXVA2，支持且无歧义的主显示器 |
+| 媒体 | 可选 Spotify/Music，需运行中及权限 | 可选全局媒体按键，不保证明确暂停 |
+| Good Night | 静音、关屏；可选明确暂停 | 静音、关屏，不盲目切换播放状态 |
+| 睡眠定时器 | 持久化，等待期间同一工作进程 | 持久化，现有单 Agent 执行 |
 
-LAN 版本不调用 Tailscale；Tailscale 版本尽量恢复执行前的连接状态（请求发生错误时，iOS 可能提前退出，无法保证自动断开）。
+不支持的控制会按实际能力禁用。默认不自动安装亮度工具，不要求全局系统权限。Plex/IINA 专用控制、多屏、切换音频设备、完整 HTTPS PWA 等暂缓开发。
 
-## 日常维护
+定时器支持 1–180 分钟，手机预设 15/30/60 分钟；每台电脑同一时间只有一个，只有拥有者能取消或替换。手机断开不影响已设置任务。电脑实际休眠、断电时不保证执行；迟到超过五分钟丢弃。任务先认领再执行，避免重启后重复关屏，但执行过程中崩溃可能导致遗漏或部分完成。
 
-- 新建配对链接：`dozedesk pair --personalized`（Mac）或 `dozedesk pair`（通用）。
-- 健康检查：`dozedesk doctor`。
-- 卸载：`dozedesk uninstall`；加 `--purge` 删除本地配置与密钥。
-- 建议在路由器上为电脑设置 DHCP 地址保留，避免 IP 变化后需要重新导入。
-- 局域网 HTTP 未加密，只在可信网络使用。需要外网访问时使用 Tailscale，不在路由器上开放公网端口。
+## 安全和网络
 
-macOS CLI 默认位置：`~/.local/bin/dozedesk`。Windows：`%APPDATA%\DozeDesk\bin\dozedesk.exe`。
+LAN HTTP 未加密，只在可信家庭网络使用。不要映射公网端口。外地可选 Tailscale 加密隧道。旧 Tailscale 关屏指令在正常成功时尝试恢复原连接状态，发生错误可能需手动断开；网页启动器不会自动断开 VPN。
 
-## 已验证范围
+旧关屏 Key 与浏览器授权隔离，普通用户扫码即可使用基础功能。媒体权限默认关闭，由电脑本地启用或撤销：
 
-Mac Apple Silicon 本机已安装、启动并通过 LAN HTTP 健康检查、签名文件下载和鉴权测试；Windows x64/ARM64 编译通过，尚未完成 Windows 实机和新快捷指令的 iPhone 端到端验收。首次发布不宣称全面兼容。
+```bash
+dozedesk remote devices
+dozedesk remote enable-media ID
+dozedesk remote disable-media ID
+dozedesk remote revoke ID
+```
 
-## v0.2.0：macOS 按需启动
+没有任意 Shell、远程解锁、文件浏览或关机接口。详细安全边界见 [安全说明](SECURITY.md)。
 
-launchd 持有已配置的私有 TCP 套接字；有请求时启动 DozeDesk，最后一个连接关闭且空闲 20 秒后正常退出。Windows 仍使用单个常驻 Agent。现有 LAN API 地址、端口和密钥不变。实测数据和技术决策见 [工程报告](engineering/socket-activation.md)。若登录时 IP 未配置、IP 改变或绑定失败，需要重新安装/配对；建议路由器保留 DHCP 地址。
+## 运行架构和资源占用
 
+macOS launchd 持有精确绑定的 IPv4 监听 Socket，有请求时启动同一个 Go Worker。网页可见时每 15 秒查询状态；关闭后停止轮询，空闲约 20 秒自动退出。待执行定时器使用 launchd PathState 保留或重新启动同一 Worker。没有第二个定时器进程。Windows 仍在当前登录用户会话中运行一个原生 Agent。
 
-## 0.3.1 维护与更名
+Apple M4 Mac mini、macOS 27.0.1、v0.3.2 实测：
 
-使用一键安装命令自动迁移原 ScreenOff 的配置与配对状态，不需要更改 IP、端口或密钥。迁移期间有待执行睡眠定时器时会拒绝切换。旧版 API 和已导入关屏指令仍兼容。详见 [维护审计](engineering/maintenance-v0.3.1.md) 与 [后续路线图](ROADMAP.md)。
+| 指标 | 实测 |
+| --- | ---: |
+| 空闲专用 Worker 数量 | 0 |
+| 普通健康 API 内存 Physical Footprint | 6.25 MiB |
+| 完整遥控状态 | 7.47 MiB |
+| 定时器等待 | 7.55 MiB |
+| 本地可执行文件 | 8.96 MiB |
+| 冷启动健康请求 | 31–46 ms |
+| 完整状态查询中位延迟 | 327.892 ms |
+
+![v0.3.2 实测内存](engineering/resources-v0.3.2.svg)
+
+零 Worker 不代表 launchd 和内核完全无开销。CPU 为瞬时采样，延迟是同主机 HTTP 测量，不代表手机端或外网实测。详见 [性能报告与原始数据](engineering/performance.md)、[当前架构](engineering/dozedesk-architecture.md)。
+
+## 运维与验证
+
+macOS CLI 为 `~/.local/bin/dozedesk`，配置目录为 `~/Library/Application Support/DozeDesk`；Windows CLI 为 `%APPDATA%\\DozeDesk\\bin\\dozedesk.exe`。
+
+| 操作 | 命令 |
+| --- | --- |
+| 查看版本 | `dozedesk version` |
+| 检查健康 | `dozedesk doctor` |
+| 生成浏览器配对 | `dozedesk remote pair` |
+| 生成旧关屏配对及浏览器邀请 | `dozedesk pair` |
+| 停止并取消自启动 | `dozedesk uninstall` |
+| 同时清理配置和全部授权 | `dozedesk uninstall --purge` |
+
+建议路由器保留 DHCP 地址；IP 变化后需显式重新配置模式、地址和端口。macOS 查看空闲状态可用 `launchctl print gui/$(id -u)/eu.hktse.dozedesk`，不会触发 HTTP 激活。
+
+v0.3.2 三平台 CI、Windows VM 旧版迁移、macOS 原生 launchd、定时器 Worker 重启恢复、安装包校验及漏洞扫描均已通过。Windows 实体音频/显示器、iPhone 实际导入、DDC 硬件、整机休眠/重启及长期运行仍需要独立验收。未测试能力不标记为通过。详见 [测试报告](engineering/TESTING.md) 与 [完整运维指南](OPERATIONS.md)。
+
+当前功能冻结，不在本轮文档维护中增加新功能。

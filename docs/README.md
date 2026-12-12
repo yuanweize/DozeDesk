@@ -1,0 +1,35 @@
+# DozeDesk documentation
+
+Current released baseline: **v0.3.2**. Documentation on main includes post-release measurements and editorial improvements. The feature set is frozen; historical records are retained for engineering traceability, not current installation instructions.
+
+## Users
+
+| Document | Purpose |
+| --- | --- |
+| [Quick start](../README.md#quick-start) | Permanent one-command installers |
+| [中文使用说明](README.zh-CN.md) | 完整中文安装、使用与维护指南 |
+| [Capabilities](DOZEDESK.md) | Supported functions and platform limitations |
+| [iPhone setup](IOS.md) | Browser pairing, Control Center and optional instant Screen Off |
+| [Operations](OPERATIONS.md) | CLI, upgrade/migration, diagnosis and uninstall |
+| [Security and privacy](SECURITY.md) | Credentials, permissions and transport boundaries |
+
+## Engineering
+
+| Document | Purpose |
+| --- | --- |
+| [Current system architecture](engineering/dozedesk-architecture.md) | Components, data flow and native adapters |
+| [Runtime lifecycle](engineering/socket-activation.md) | macOS launchd, pending timers, Windows agent |
+| [Local API](API.md) | Routes, authorization, actions and errors |
+| [Performance](engineering/performance.md) | Current measurements, methodology and evidence |
+| [Testing and acceptance](engineering/TESTING.md) | Actual verification and remaining hardware tests |
+| [Contributing](../CONTRIBUTING.md) | Development rules |
+| [Roadmap](ROADMAP.md) | Deferred work, not implemented features |
+
+## Historical records
+
+- [Original v0.2.0 socket activation ADR](history/adr-002-v0.2.0.md)
+- [v0.3.1 rename and maintenance audit](engineering/maintenance-v0.3.1.md)
+- [v0.3.2 security build audit](engineering/security-v0.3.2.md)
+- [Changelog](../CHANGELOG.md)
+
+Raw JSON evidence is under [evidence](evidence/). Original screenshots under [screenshots](screenshots/) are actual v0.3.0 mobile browser captures with the private host label redacted. Versioned reports and measurements are not retroactively rewritten to suggest they tested a newer build.

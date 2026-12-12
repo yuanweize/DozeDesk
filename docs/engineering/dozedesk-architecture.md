@@ -1,51 +1,93 @@
-# ADR-003 — DozeDesk local-first bedside remote
+# DozeDesk system architecture
 
-The real use case is controlling a movie or display from bed without a small remote desktop, a separate phone app, or a permanent cloud connection. Keep the existing binary, installation channels, signed legacy shortcut and private LAN API. Historical 0.3.0 decision: display name DozeDesk, repository and CLI ScreenOff. Superseded by the 0.3.1 migration; the API contract stays compatible.
+**Current implementation: v0.3.2**, built with Go 1.26.12. This document describes implemented behavior, not a proposed future design. [Runtime lifecycle](socket-activation.md) · [API](../API.md) · [Security](../SECURITY.md) · [Validation](TESTING.md)
 
-## Design
+## Product boundary and design decisions
+
+DozeDesk is a local-first bedside computer remote: one iPhone Control Center shortcut opens a mobile web panel, while a separate Screen Off shortcut immediately requests display sleep. No dedicated phone app, cloud relay, account, database, external UI server or mandatory VPN. The core feature set is frozen; future ideas are in the [roadmap](../ROADMAP.md).
 
 ```mermaid
 flowchart TD
- C[iPhone Control Center URL shortcut] --> W[Local mobile browser]
- W --> P[Same-origin scoped device API]
- L[Legacy Screen Off shortcut] --> O[Legacy display-only API]
- P --> E[Single Go worker]
- O --> E
- E --> A[Allowlisted OS adapters]
- E --> T[Persistent owner-bound timer]
- E --> S[Hash-only device registry]
- D[launchd socket activation] --> E
- T --> K[launchd PathState while pending]
- K --> E
+    Phone["iPhone / mobile browser"] -->|URL-only shortcut| UI["Embedded web panel"]
+    Legacy["Screen Off shortcut"] -->|Bearer key| API1["Legacy /status and /sleep"]
+    Setup["Local CLI + QR"] --> Pair["Pairing page / one-time browser invitation"]
+    Pair --> UI
+    UI -->|Scoped device cookie| API2["Browser API"]
+    API1 --> Gate["Exact endpoint / subnet / Host checks"]
+    API2 --> Gate
+    Gate --> Engine["Serialized fixed-action Go engine"]
+    Engine --> OS["Platform adapters"]
+    Engine --> Timer["Owner-bound persisted timer"]
+    Engine --> State["Private JSON state"]
+    OS --> Mac["macOS: pmset, AppleScript, optional m1ddc"]
+    OS --> Win["Windows: Win32, Core Audio, DXVA2"]
+    Launch["macOS launchd sockets + timer PathState"] --> Engine
+    Run["Windows HKCU Run: one agent"] --> Engine
 ```
 
-Do not require Node, WebView, external frontend server, Electron, database or extra agent. Plain embedded HTML/CSS/JS is sufficient for a small control panel; introducing a frontend build tool is unnecessary at this size. Poll every 15 seconds only while visible, commit slider value on release, use no permanent WebSocket. Preserve actual system state and render unsupported controls disabled. Do not require HTTPS certificate setup for trusted local HTTP, but explicitly document plaintext transport and optional Tailscale.
+## Component map
 
-Separate old display-only key from per-device, hash-indexed browser grants. One-time invite, HttpOnly cookie, local permission control, strict request decoding, fixed actions and origin/subnet validation. No shell endpoint. Revoke devices locally. User chooses whether to enable advanced media. Native brightness reads must succeed before writes. Physical devices and player support differ; no simulated status.
-
-Timer tasks persist to private state file. macOS KeepAlive PathState is true only while pending and worker idle exit checks that state; Windows uses current agent. At-most-once claim before side effects, short late-execution grace, no repeating past-due tasks; cancelled/revoked tasks are not run. No system sleep inhibition. While pending the same worker remains active; no second daemon. Full OS sleep/reboot behavior and physical displays remain acceptance boundaries.
-
-## Why not the alternatives?
-
-| Approach | Decision |
+| Source | Responsibility |
 | --- | --- |
-| Dedicated iOS app / WidgetKit | Future option; unnecessary app install, signing and App Store distribution for current scope |
-| Shortcuts-only menu | Keep direct screen-off; one URL launcher is easier for sliders, status and timer |
-| Full PWA / offline cache | Local control needs live network; HTTPS service worker requires additional trust setup |
-| Persistent WebSocket or separate UI server | Unnecessary for infrequent actions; undermines zero-idle process |
-| General remote shell | Too broad and dangerous |
-| Native API + optional display adapter | Prefer native endpoint APIs; DDC and media capabilities are hardware/app dependent |
+| `cmd/dozedesk/main.go` | Minimal executable entry |
+| `internal/dozedesk/cli.go` | Config, interface detection, CLI, health checks |
+| `server.go` | Exact address/subnet/Host checks, security headers, legacy API, pairing UI |
+| `remote.go` | One-time browser grants, cookie authentication, scoped actions, local device management |
+| `timer.go` | Persistent single-owner timer, cancellation, late expiry, at-most-once execution |
+| `shortcut.go` | Embedded assets, QR pairing workflow and Apple signing |
+| `activation_darwin.go`, `socket_server.go` | Inherited listeners, connection tracking, idle lifecycle |
+| `platform_darwin.go`, `platform_windows.go` | Native display command, install/autostart/rollback |
+| `control_darwin.go`, `control_windows.go`, `brightness_windows.go` | OS-specific audio, brightness and media adapters |
+| `migration*.go` | Explicit one-way migration from prior product naming |
+| `assets/` | Local HTML/CSS/JS, SVG and three signed generic shortcut templates |
 
-References: Apple Control Center Shortcuts https://support.apple.com/guide/shortcuts/run-shortcuts-from-control-center-apd06a9201d4/ios ; Microsoft Core Audio endpoint volume https://learn.microsoft.com/en-us/windows/win32/coreaudio/endpoint-volume-controls ; Windows monitor configuration https://learn.microsoft.com/en-us/windows/win32/monitor/monitor-configuration-functions ; m1ddc https://github.com/waydabber/m1ddc . Existing measured v0.2.0 data remains historical, not a v0.3 benchmark.
+One Go module, three direct third-party dependencies (QR, plist, purego). Plain JavaScript and CSS are embedded at build time; no frontend build/runtime dependency. The browser sends slider values on release, polls while visible, and uses no persistent WebSocket. State is read from the computer; unsupported features are disabled.
 
+## Transport and authorization
 
-## Validation completed on the development Mac
+LAN is the default. Tailscale is optional and requires the user to have a working tailnet. Each configured endpoint binds an exact private IPv4 address. A pairing-only LAN endpoint may serve the initial page for a Tailscale installation, but cannot execute control API actions. No public forwarding.
 
-- Real isolated Chrome mobile viewport (390 CSS px) opened a genuine one-time local pairing link, received HttpOnly/SameSite Strict cookie, removed the invite fragment, showed live state, and wrote/read back the existing 75% system volume without changing it.
-- The real browser scheduled a 15-minute timer, verified the pending record owner, cancelled it and checked the state cleared. Test device revoked and browser profile removed.
-- Two actual rendered dark/light screenshots are included under docs/screenshots; only the private computer name was redacted.
-- Native launchd integration repeated two socket activations and idle exits. A separate disposable native launchd timer job was killed while pending; the persisted timer survived restart, executed exactly once through mocked native actions, then exited. This is not a physical display or OS reboot test.
-- Unit tests cover old key isolation, one-time invitation/replay, origin/header enforcement, strict JSON and range checks, scope restrictions, cookie persistence across worker reconstruction, revocation, timer ownership, late expiry and at-most-once execution. Go race and vet passed locally.
-- Production update preserved the original configuration byte for byte; no system power setting or existing shortcut changed.
-- Current Mac brightness capability is unavailable; UI correctly disables it. Physical display sleep and media effects were intentionally not triggered during browser tests.
-- See ../evidence/dozedesk-browser-macos.json. Cloud CI includes native timer restart and Windows browser/API smoke; consult actual run results. A Windows VM without a writable audio endpoint cannot validate audio hardware.
+Two distinct credentials:
+
+- Legacy random bearer key: health and immediate display sleep only. A 15-minute pairing page may disclose the key for native shortcut import.
+- Browser one-time 256-bit invitation (10 minutes), redeemed for a 256-bit host-only HttpOnly SameSite=Strict cookie. Only the SHA-256 digest and device record are stored. Default permission covers display/audio/timer; media is opt-in through the local CLI. Permission overrides are stored separately from identity to avoid restoring a revoked device.
+
+Browser mutations require exact HTTP Origin, a fixed custom header, bounded JSON and allowlisted actions. No arbitrary shell, filesystem, shutdown, unlock or general remote desktop. Trusted LAN HTTP is unencrypted; Tailscale provides transport encryption. See [security details](../SECURITY.md).
+
+## Native actions and capability detection
+
+macOS display sleep calls `pmset displaysleepnow`. Audio uses built-in AppleScript Standard Additions, not a CoreAudio helper. Brightness requires a compatible existing m1ddc binary in a supported path and successful DDC range/read query. Media uses fixed AppleScript commands for an already-running Spotify or Music; permissions may be required.
+
+Windows display sleep posts a Win32 monitor-power request. Audio uses the default Core Audio endpoint; absolute volume is enabled on x64, read/mute on ARM64. Brightness uses DXVA2 only for an unambiguous supported primary monitor. Opt-in media sends global media key requests; explicit pause is not guaranteed, so Good Night never toggles a potentially paused player on Windows.
+
+Hardware and app support are conditional. State response exposes audio/brightness availability and media permission/capability rather than inventing measurements. An accepted display or media command is not proof of physical effect. See [support matrix](../DOZEDESK.md).
+
+## Persistent state and timer
+
+The per-user configuration directory is `~/Library/Application Support/DozeDesk` on macOS and `%APPDATA%\\DozeDesk` on Windows.
+
+| Item | Purpose |
+| --- | --- |
+| `config.json` | Schema version, legacy token, port, endpoints and pairing IP |
+| `pair.json`, `pair/` | Current legacy pairing capability and optional personalized files |
+| `remote-invites/` | Hash-indexed expiring one-time invitations, optional URL-only signed file |
+| `remote-devices/` | Device records, optional launcher and media override |
+| `timer.pending` | Owner digest and Unix due time |
+| `timer-result.json` | Last completed scene result (local record, not a live UI history API) |
+| `runtime.log`, `agent.log` | Local diagnostic logs where present |
+
+JSON writes use temporary files and rename. There is one timer per computer, 1–180 minutes, owner-controlled. A pending timer prevents the macOS worker from exiting; it survives worker restart. Before execution, check ownership/expiry and remove the pending file to claim at most once. More than five minutes late means discard. Crash after claim can cause a missed or partial scene, not automatic repetition. No OS wake lock or sleep policy change.
+
+## Installation and evolution
+
+The permanent bootstrap resolves a regular release once, verifies its matching SHA-256 manifest, and executes the native installer. Plain upgrade preserves existing config bytes; old ScreenOff state is moved by the migration routine, old autostart stopped and retired after health succeeds. See [operations](../OPERATIONS.md).
+
+The original v0.2.0 launchd decision remains useful historically, but `KeepAlive=false` was superseded by timer PathState. [Historical ADR](../history/adr-002-v0.2.0.md) · [Naming migration audit](maintenance-v0.3.1.md) · [Security build audit](security-v0.3.2.md).
+
+## Rejected alternatives
+
+A dedicated iOS app adds distribution/signing overhead; Shortcuts-only menus are weak for sliders and live status; a full PWA needs an HTTPS trust setup and cannot control an offline computer; persistent WebSockets/another agent add idle cost; a general-purpose shell enlarges the security boundary. These trade-offs motivated the current design, not a claim that alternative products are inferior in every scenario.
+
+## References
+
+[Apple launch_activate_socket](https://developer.apple.com/documentation/xpc/launch_activate_socket) · [Apple Control Center Shortcuts](https://support.apple.com/guide/shortcuts/run-shortcuts-from-control-center-apd06a9201d4/ios) · [Microsoft endpoint volume](https://learn.microsoft.com/en-us/windows/win32/coreaudio/endpoint-volume-controls) · [Monitor configuration](https://learn.microsoft.com/en-us/windows/win32/monitor/monitor-configuration-functions) · [m1ddc](https://github.com/waydabber/m1ddc).

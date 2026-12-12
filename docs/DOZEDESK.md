@@ -1,4 +1,6 @@
-# DozeDesk — the bedside remote
+# DozeDesk — capabilities and daily use
+
+**Current release: v0.3.2.** [Documentation](README.md) · [iPhone guide](IOS.md) · [Operations](OPERATIONS.md)
 
 DozeDesk (formerly ScreenOff) is the local-first bedside remote. Since 0.3.1 the canonical repository, executable, package and application state use DozeDesk. Existing /sleep endpoint, browser cookies, device grants and network configuration are preserved on migration.
 
@@ -14,7 +16,7 @@ On Windows use the installed `dozedesk.exe remote pair`. The personalized option
 
 Open DozeDesk in Safari using the QR code; use its settings button (•••) to download the signed Control Center launcher. Confirm Add Shortcut. In iPhone Control Center choose Add a Control → Shortcut → DozeDesk. This single entry opens the entire mobile panel. Keep your existing Screen Off shortcut if immediate display sleep is desirable. Home Screen web shortcuts are optional; Safari's standalone website may have a separate cookie store and require a new pairing invite. No dedicated phone app is required. Native iOS import and Control Center selection still require the user's confirmations.
 
-The panel URL is permanent while the computer address stays unchanged. A QR invitation expires after ten minutes and can be used once. Browser credentials expire after 180 days or when browser storage is cleared, whichever comes first. If necessary, generate another QR. Tailscale mode requires a connected tailnet; the web launcher does not automatically disconnect VPN while the page is in use.
+The panel URL is permanent while the computer address stays unchanged. A QR invitation expires after ten minutes and can be used once. Browser credentials expire after 180 days or when browser storage is cleared, whichever comes first. If necessary, generate another QR. Tailscale mode requires a connected tailnet; the web launcher does not automatically connect or disconnect VPN. In Both mode the generated browser invite selects one configured endpoint (normally the pairing/LAN address), not an automatic failover between addresses.
 
 ## Capabilities
 
@@ -25,12 +27,12 @@ The panel URL is permanent while the computer address stays unchanged. A QR invi
 | Brightness | Optional existing m1ddc, Apple Silicon DDC, one default display | Native DXVA2 DDC, unambiguous supported primary monitor only |
 | Media | Opt-in Spotify/Music when running; macOS automation permission may be needed | Opt-in global play/pause, next/previous key requests; no player state |
 | Good night | Mute and display sleep; explicit pause of supported running app only if media enabled | Mute and display sleep, never toggle a possibly paused player |
-| Sleep timer | Persistent, on-demand worker only while pending | Persistent timer in existing single agent |
+| Sleep timer | Persistent timer; same worker remains active while pending | Persistent timer in existing single agent |
 | Full system sleep, shutdown, unlock, arbitrary commands | Not included | Not included |
 
 The hardware capability is read before exposing a working brightness slider. If m1ddc is not installed or the DDC adapter cannot read the display, brightness stays disabled; optional installation via Homebrew (`brew install m1ddc`) is not part of DozeDesk setup. Do not use DDC on unsupported monitors. A display command being accepted is not proof of panel state.
 
-Plex/IINA/other app-specific controls, actual media metadata, audio device switching, multi-display configuration, wake-on-LAN and HTTPS service-worker PWA are later work, not simulated capabilities. The mobile UI is an ordinary local web application; offline control is not possible.
+Plex/IINA/other app-specific controls, actual media metadata, audio device switching, multi-display configuration, wake-on-LAN and HTTPS service-worker PWA are deferred [roadmap items](ROADMAP.md), not simulated capabilities. The mobile UI is an ordinary local web application; offline control is not possible.
 
 ## Permissions
 
@@ -47,6 +49,8 @@ Alternatively use `dozedesk remote pair --advanced` for a new media-enabled devi
 
 ## Timer behavior
 
+Good Night requests mute and display sleep, plus explicit pause of a supported running macOS player only if the device has media permission. It does not shut down the computer or guarantee the player stopped. The API reports partial failure.
+
 One active timer per computer, owned by its paired device. Schedule for 1–180 minutes via API; mobile presets 15, 30 and 60 minutes. The timer persists to disk and the phone can disconnect. macOS launchd keeps or restarts its single worker only while the pending timer file exists; the ordinary idle timeout resumes after completion/cancellation. Windows uses the existing resident agent.
 
 The task is claimed before any action, so a crash after claim may cause a partial/missed scene, but it will not silently repeat. A timer more than five minutes late (e.g. computer slept/offline) expires instead of unexpectedly muting or blanking the computer later. Revoking the owner or uninstalling cancels future actions; a command already in progress cannot be undone. No wake lock or computer sleep policy is changed.
@@ -54,3 +58,7 @@ The task is claimed before any action, so a crash after claim may cause a partia
 ## Network and privacy
 
 No account, cloud relay, analytics, external JavaScript or mobile app. The same Go binary serves the embedded HTML/CSS/JS. On macOS, closed/backgrounded panel stops network polling; after its idle grace, no extra DozeDesk worker remains unless a timer is pending. Local HTTP is not encrypted. Use a trusted LAN or private encrypted Tailscale connection; do not port-forward this service. Browser cookie is host-only, HttpOnly, SameSite=Strict, scoped to /remote/. In HTTP mode it cannot use Secure cookies. Exact Host/subnet/origin validation and a fixed mutation header prevent ordinary browser cross-origin attacks; they do not prevent network sniffing on an untrusted LAN. See [security details](SECURITY.md).
+
+## Verification
+
+See [actual test matrix](engineering/TESTING.md) and [current performance report](engineering/performance.md). Windows hosted-VM tests include real migration and browser authorization, but physical audio and monitor effects remain unverified. iPhone import and real hardware DDC still require device acceptance.

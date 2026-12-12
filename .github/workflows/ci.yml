@@ -21,6 +21,9 @@ jobs:
           go-version: '1.26.12'
       - run: go test ./...
       - run: go vet ./...
+      - name: Validate local documentation links
+        if: runner.os == 'Linux'
+        run: python3 scripts/check-docs.py
       - name: Reachable vulnerability scan
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
       - name: Native launchd integration (disposable loopback job)

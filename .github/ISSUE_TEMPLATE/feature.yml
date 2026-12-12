@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an improvement
+description: Propose a future improvement (current feature set is frozen)
 labels: [enhancement]
 body:
   - type: textarea
@@ -11,4 +11,4 @@ body:
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternatives and trade-offs
+      label: Alternatives, resource cost, permissions and trade-offs

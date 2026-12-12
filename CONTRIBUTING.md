@@ -1,10 +1,29 @@
-# Contributing
+# Contributing to DozeDesk
 
-1. Open an issue describing the behavior and OS/version. Do not share real secrets.
-2. Fork/branch, keep changes focused and run `gofmt -w cmd internal`, `go test ./...` and `go vet ./...`.
-3. Keep the runtime single-process and display-control API narrowly scoped.
-4. Use mocked native sleep calls in automated tests; never trigger a monitor on a CI runner.
-5. Verify native Apple imports on iPhone and Windows display power behavior on real hardware before claiming compatibility.
-6. Do not commit personalized shortcuts, runtime state, passwords or pairing links. Only credential-free signed templates belong in `internal/dozedesk/assets/templates`.
+Current baseline v0.3.2. The feature set is frozen; maintenance, correctness, security and documentation are welcome. New feature proposals belong in the [roadmap](docs/ROADMAP.md), not silently enabled controls.
 
-macOS/Windows platform implementations use OS-specific Go source files. The server, config, pairing logic and tests are shared.
+## Before changing code
+
+Read the [architecture](docs/engineering/dozedesk-architecture.md), [API contract](docs/API.md), [security model](docs/SECURITY.md) and [test boundaries](docs/engineering/TESTING.md). Keep the single Go agent, exact private endpoints, legacy API compatibility and zero idle macOS workers when no timer is pending. Prefer a small change with measured benefit; no arbitrary commands, cloud dependency or extra resident helper.
+
+## Build and validate
+
+Use Go 1.26.12 for production builds (go.mod toolchain); Go 1.23 is checked for source compatibility only.
+
+```bash
+gofmt -w cmd internal
+go mod verify
+go test ./...
+go test -race ./...
+go vet ./...
+go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+python3 scripts/check-docs.py
+```
+
+For native integration and release checks see [testing](docs/engineering/TESTING.md). Use disposable jobs and mocked display effects; never turn off a CI desktop or operate a real user timer. Do not equate cross-compilation with physical hardware validation. Report skipped tests explicitly.
+
+## Documentation and evidence
+
+Update the user guide, architecture, API and validation matrix affected by a change, including the Chinese overview. Label measured results with version, platform, method and limits; never rewrite history to claim tests were performed on a newer build. Keep canonical current docs separate from historical ADRs and raw evidence. Do not commit credentials, private URLs, logs or personalized shortcuts. Only credential-free signed templates belong in the embedded assets directory.
+
+Open a focused issue or pull request with reproducible steps, actual evidence, risk/rollback and documentation impact. See [security policy](SECURITY.md) for private vulnerability reporting.

@@ -15,4 +15,4 @@ Maintenance and security patch only: naming migration, stale artifact cleanup, s
 
 Each future change needs a measured benefit, real capability checks, a security review and reproducible evidence. Keep the Go binary and zero-idle macOS worker architecture unless a measured requirement justifies changing it. No arbitrary shell, unlock, file management or full remote desktop by default.
 
-See [current support matrix](DOZEDESK.md), [architecture](engineering/dozedesk-architecture.md) and [maintenance audit](engineering/maintenance-v0.3.1.md).
+See [current support matrix](DOZEDESK.md), [architecture](engineering/dozedesk-architecture.md), [acceptance boundaries](engineering/TESTING.md) and [current performance](engineering/performance.md). The documentation refresh is maintenance only; it does not authorize implementation of these items.

@@ -1,5 +1,12 @@
 # Changelog
 
+> Entries describe their original releases. For current behavior see the [documentation index](docs/README.md).
+
+## Unreleased — documentation maintenance only
+
+- Consolidate current v0.3.2 architecture, runtime lifecycle, API, operations, test matrix, resource evidence and bilingual user guides.
+- Archive original v0.2.0 architecture as historical evidence. No runtime change or new release tag.
+
 ## 0.3.2 — Security maintenance
 
 - Build with Go 1.26.12 (security patch dated 2026-12-08).

@@ -1,5 +1,7 @@
 # DozeDesk 0.3.2 — security maintenance and final build audit
 
+[Current architecture](dozedesk-architecture.md) · [Performance summary](performance.md) · [Acceptance matrix](TESTING.md).
+
 No new control capabilities. 0.3.2 supersedes the naming/maintenance release 0.3.1.
 
 ## Findings and remediation

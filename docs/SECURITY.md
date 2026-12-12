@@ -1,41 +1,53 @@
 # Security and privacy
 
-## Threat model
+**Current baseline: v0.3.2.** DozeDesk is a narrowly scoped controller for a trusted private LAN or Tailscale, not a general-purpose remote desktop or secure internet gateway. No public forwarding, shell execution, file browsing, OS shutdown or unlock. No analytics, account or cloud relay.
 
-DozeDesk is a narrowly scoped agent for a private LAN or Tailscale. It is not a general remote desktop or secure internet gateway. The legacy key permits only the original display sleep request; the separate DozeDesk device credential permits a fixed, typed set of display/audio/timer actions and opt-in media controls. It cannot run arbitrary commands, access files, unlock a computer or shut down the operating system.
+## Two separate credential systems
 
-- 32 random bytes for the API key, 24 random bytes for an independent pairing capability.
-- The API key is sent in the Authorization header, never in the request URL.
-- Pairing capability expires after 15 minutes; the newest link replaces the prior link.
-- The pairing link can reveal the key, so treat it like a secret until expiration.
-- Exact Host and Origin checks, source subnet restriction, private interface binding, POST-only action, no permissive CORS, no caching, no external scripts, timeouts and rate limiting.
-- Configuration and personalized shortcuts are stored in the user's configuration folder. On Unix, files use 0600 permissions and the state directory is private. Windows uses the user's AppData permissions.
-- LAN HTTP has no encryption. Use trusted Wi-Fi with WPA2/WPA3 and do not forward its port or expose it via a public tunnel. Tailscale provides encrypted transport if desired.
-- Personalized macOS signing sends a copy of the shortcut, including its dedicated API key, to Apple for validation. Use the credential-free generic template if that is unacceptable.
-- Native signed shortcuts and the initial pairing page require explicit user confirmation. No telemetry or analytics is included.
+| | Legacy Screen Off | Browser remote |
+| --- | --- | --- |
+| Authority | /status and /sleep only | Display, audio, available brightness, Good Night, owner-bound timer; optional media |
+| Secret | Random 32-byte bearer key | Random 32-byte device cookie |
+| Pairing | Random 24-byte capability, 15 minutes; newest legacy page replaces previous | Random 32-byte invite, ten minutes, single redemption |
+| Persistence | Key in private config.json | Hash-indexed device record, expires after 180 days |
+| Revocation | Purge and reinstall to rotate all credentials | Local device-specific revoke |
+| Native shortcut | Generic asks for URL and Authorization; personalized file embeds dedicated key | URL-only launcher contains no cookie or key |
 
-## Revocation
+The bearer key is never put into the legacy request URL. A legacy pairing page can reveal it; protect the entire link. Direct browser invitations are sent in the URL fragment (not HTTP path), removed from browser history before redemption via POST. The invitation registry stores only a digest, but the combined legacy pairing state can contain the browser invitation URL; all local pairing state is sensitive. Personalized legacy shortcuts also contain the bearer key. The server stores device token digests, not the raw device cookie.
 
-If the key is exposed, stop the agent with `dozedesk uninstall --purge`, then install again to generate a new random key. Existing imported shortcuts are invalid until re-paired. If Windows retained the optional firewall rule, remove it from an elevated PowerShell with `Remove-NetFirewallRule -Name DozeDesk-Private`. The app does not open a public firewall rule.
+Browser cookie is host-only, HttpOnly, SameSite=Strict, path /remote/. In ordinary HTTP mode Secure cannot be set. No automatic transfer of legacy key privileges to browser or vice versa. Device records and independent media overrides are checked for each action; an orphan override cannot resurrect a revoked identity.
 
-## Report issues
+## Request boundary
 
-Report security issues privately to the maintainer; never paste real keys, local pairing links, or personalized shortcuts in public issue trackers. Redact network details if sensitive.
+- Bind exact configured private IPv4 endpoints, check source subnet and exact Host. Reject a mismatched Origin if supplied. Browser POSTs additionally require matching Origin and `X-DozeDesk: 1`.
+- Pairing-only LAN endpoint permits initial legacy pairing page but not control operations.
+- No permissive CORS; no-store, no-referrer, frame denial, restrictive CSP, no external scripts and browser permissions policy.
+- Fixed typed action IDs, ranges, bounded JSON, serialized actions and rate limits. No user-supplied shell command. Legacy POST /sleep is separate from browser API.
+- HTTP header/read/write timeouts and bounded header size. A connection can activate a macOS worker before rejection.
+- State directory private on macOS (0700, sensitive files 0600); Windows relies on per-user AppData permissions. Local account compromise is outside this boundary.
 
-## Socket activation (macOS)
+These measures defend ordinary cross-origin requests and narrow authorized effects. They do not authenticate the transport itself, prevent all denial-of-service or defend against a malicious device on an untrusted network.
 
-launchd retains the exact configured private IPv4 listeners even after the worker exits. The worker validates the inherited listener addresses, remote subnet, Host, Origin and authentication before any operation. A connection can activate a worker even if it is later rejected; private network only. Fixed address availability remains required at registration/login.
+## Transport
 
-## Known limitations
+LAN HTTP is plaintext. Use a trusted home network; do not expose via router port forwarding, public tunnels or untrusted Wi-Fi. Tailscale is optional and provides encrypted transport while its network is connected. No native TLS listener or supported reverse-proxy TLS setup in this release. Exact address must remain available (DHCP reservation recommended).
 
-No end-to-end TLS on LAN, no physical monitor state sensing, no guarantee of VPN cleanup if iOS stops an action on error, and fixed private IP per configuration (DHCP reservation recommended). Initial v0.1.0 Windows runtime and generic iOS import are not yet verified on physical devices.
+## Permissions and revocation
 
+List devices with `dozedesk remote devices`. Use `dozedesk remote enable-media ID` or `disable-media ID` only for an intended device. The device cannot elevate itself through the browser. `dozedesk remote revoke ID` invalidates that browser grant and prevents future timer effects once ownership is rechecked. Already accepted actions cannot be undone. Cookie expiry or cleared browser storage requires fresh pairing.
 
-## DozeDesk browser credentials (0.3)
+If the legacy key or broader local state is compromised, stop with `dozedesk uninstall --purge` and reinstall. This invalidates all phone grants and cancels pending timer, not just the exposed legacy key. Do not share real keys, local pairing links, config files or signed personalized shortcuts. If a Windows firewall rule was explicitly installed, remove the applicable DozeDesk-Private (or historical ScreenOff-Private) rule with administrator approval.
 
-- A locally generated 256-bit invitation expires in ten minutes, is single-use, and travels in the URL fragment (not request path). Redemption consumes the invitation before issuing a fresh 256-bit device cookie. Only SHA-256 digest and device metadata are persisted; the raw cookie is not stored by the server.
-- Default scope: display sleep, supported brightness, volume, mute, Good Night and bounded timer. Media is separate opt-in, configured by the computer owner via local CLI. The legacy bearer key is never accepted on the browser API, and browser cookies are not accepted on legacy routes.
-- Exact Host and source subnet checks, exact Origin plus X-DozeDesk header on POST, strict JSON decoding, bounded request body, no CORS, host-only HttpOnly SameSite=Strict cookie, no third-party scripts, no permission self-escalation. Device records are individually revocable; cookie expires after 180 days.
-- HTTP does not encrypt cookies or requests. A malicious network observer can steal credentials; use trusted Wi-Fi or the encrypted Tailscale transport. Do not expose this service publicly. No TLS reverse proxy setup is claimed by this release.
-- The URL-only launcher contains the panel address, no device cookie or API key. Personalized signing can send the local URL to Apple; the generic template contains no address or credentials.
-- Timer is owner-bound, limited to 180 minutes, persists locally, expires if more than five minutes late, and is consumed before executing an allowlisted scene. No repeat after a crash during effects. Revocation prevents future execution; an already accepted action cannot be recalled.
+## Apple signing and privacy
+
+Public generic templates contain no personalized values. Optional macOS signing sends the relevant shortcut to Apple: legacy personalized shortcut includes the dedicated key; browser launcher includes only the panel URL. Decline personalized signing to use generic files. Apple import and network permission confirmations remain manual. The legacy Tailscale shortcut tries to restore its original VPN state on success, but iOS may stop execution on errors. The browser launcher does not manage VPN.
+
+## Timers and native effects
+
+One owner-bound timer, limited to 180 minutes; persisted until claimed. More than five minutes late is discarded. Claim before executing avoids automatic repeat but can leave a missed or partial scene after a crash. No wake lock, whole-system sleep or automatic wake. Screen/media command acknowledgement does not verify physical panel or player state.
+
+## Build security and reporting
+
+Production v0.3.2 uses Go 1.26.12, with govulncheck 1.11.0 in native CI/release verification. Previous local Go 1.26.5 reported 22 reachable standard-library advisories; patched scan returned no known vulnerabilities. This is point-in-time static analysis, not a penetration test. See [security build audit](engineering/security-v0.3.2.md).
+
+Report privately via [security policy](../SECURITY.md). [API](API.md) · [Operations](OPERATIONS.md) · [Test boundaries](engineering/TESTING.md).

@@ -6,7 +6,7 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: DozeDesk version, OS, CPU architecture, iOS version, LAN or Tailscale.
+      description: DozeDesk version, OS, CPU architecture, iOS version, LAN or Tailscale, browser panel or legacy Screen Off.
     validations:
       required: true
   - type: textarea
