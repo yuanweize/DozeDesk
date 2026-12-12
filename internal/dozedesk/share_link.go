@@ -41,6 +41,6 @@ func setShareLink(dir string, args []string) error {
 	if e := writeJSON(shareLinkPath(dir), M{"url": args[0]}); e != nil {
 		return e
 	}
-	fmt.Println("iCloud share URL saved. Confirm that the shared shortcut contains only the panel launcher, not credentials.")
+	fmt.Println(cliText("iCloud share URL saved. Confirm that the shared shortcut contains only the panel launcher, not credentials."))
 	return nil
 }

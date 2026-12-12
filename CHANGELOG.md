@@ -2,6 +2,14 @@
 
 > Entries describe their original releases. For current behavior see the [documentation index](docs/README.md).
 
+## 0.4.3 — CLI localization, optional media IPC and ARM64 verification
+
+- Add 16-language CLI help, setup/pairing/status and common messages, OS locale detection and global language override without loading dictionaries in the agent.
+- Add explicitly configured private macOS IINA/mpv JSON IPC with bounded playback state, play/pause, fixed seek and supported track cycling; retain existing permissions and reject arbitrary commands.
+- Add 1–180 minute custom sleep timer in the mobile UI, retain presets.
+- Use typed ARM64 Core Audio setter with runtime ABI self-check; add native Windows ARM64 and isolated real mpv CI verification.
+- Update documentation, locale checks and mobile browser regressions. Physical hardware and IINA graphical app acceptance remain conditional.
+
 ## 0.4.2 — Browser localization and passive runtime optimization
 
 - Add 16 embedded locales, browser-priority detection, top-right manual selection, persisted browser preference, Simplified/Traditional Chinese and Arabic RTL.

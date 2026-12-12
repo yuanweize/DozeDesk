@@ -73,7 +73,7 @@ func installAutostart(dir string, _ func() error) error {
 	}
 	_ = c.Process.Release()
 	fmt.Println("  CLI:", cliPath)
-	fmt.Println("  If iPhone cannot connect, allow DozeDesk on Private networks in Windows Firewall.")
+	fmt.Println("  " + cliText("If iPhone cannot connect, allow DozeDesk on Private networks in Windows Firewall."))
 	return nil
 }
 func uninstallAutostart(dir string) error {

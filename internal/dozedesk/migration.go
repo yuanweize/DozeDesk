@@ -51,7 +51,7 @@ func installMigrated(args []string, dir string) error {
 		}
 		return errors.Join(cause, restore())
 	}
-	fmt.Println("Migrating existing ScreenOff state to DozeDesk.")
+	fmt.Println(cliText("Migrating existing ScreenOff state to DozeDesk."))
 	if e = install(args, dir); e != nil {
 		return rollback(e)
 	}

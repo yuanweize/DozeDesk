@@ -1,6 +1,6 @@
 # Installation, migration and operations
 
-Current release: v0.4.2. Use the latest regular release through the [one-command installers](../README.md#quick-start). No Go runtime, administrator account, Python, Docker or separate server is needed for normal use.
+Current release: v0.4.3. Use the latest regular release through the [one-command installers](../README.md#quick-start). No Go runtime, administrator account, Python, Docker or separate server is needed for normal use.
 
 ## First install and update
 
@@ -94,3 +94,7 @@ Read-only queries never write gamma or DDC. A changed external gamma table relin
 Real testing showed macOS 27 can restore system gamma when an earlier writer exits even if another app subsequently changed it. Thus after any native software gamma write the existing single worker stays passive for the current service/login session. No gamma polling, retries, power assertions or extra daemon are added. Since v0.4.2 the idle check stops after the passive session settles and the timer goroutine blocks when no timer exists; a one-time Go memory compaction returns releasable heap pages. Read-only/hardware-only sessions retain idle exit. Explicit uninstall, upgrade, crash or logout can still cause OS color restoration. Uninstall removes private calibration metadata after stopping the service, without a new process writing gamma.
 
 For hardware DDC check the monitor OSD DDC/CI setting, direct display cable and adapter support. A compatible m1ddc executable is optional; the ordinary software path requires no Homebrew. [Shared-display report](engineering/brightness-v0.4.1.md).
+
+## CLI localization and optional playback
+
+Use `dozedesk --lang CODE COMMAND` or the DOZEDESK_LANG environment variable; see [language guide](LOCALIZATION.md). For optional private IINA/mpv playback control, use [the owner-only setup](MEDIA.md). If the socket is absent or not private, media controls fall back to existing supported players; DozeDesk never creates a player or configures one silently.

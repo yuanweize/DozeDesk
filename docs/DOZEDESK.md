@@ -1,6 +1,6 @@
 # DozeDesk — capabilities and daily use
 
-**Current release: v0.4.2.** [Documentation](README.md) · [iPhone guide](IOS.md) · [Operations](OPERATIONS.md)
+**Current release: v0.4.3.** [Documentation](README.md) · [iPhone guide](IOS.md) · [Operations](OPERATIONS.md)
 
 DozeDesk (formerly ScreenOff) is the local-first bedside remote. Since 0.3.1 the canonical repository, executable, package and application state use DozeDesk. Existing /sleep endpoint, browser cookies, device grants and network configuration are preserved on migration.
 
@@ -20,16 +20,16 @@ The panel URL is permanent while the computer address stays unchanged. A QR invi
 
 ## Languages
 
-The browser selects a supported language automatically; use the top-right selector to override it. The selection persists in the same browser and covers pairing, main controls and settings. See [all supported languages](LOCALIZATION.md).
+The CLI also supports system-language detection and global --lang. The browser selects a supported language automatically; use the top-right selector to override it. The selection persists in the same browser and covers pairing, main controls and settings. See [all supported languages](LOCALIZATION.md).
 
 ## Capabilities
 
 | Feature | macOS | Windows |
 | --- | --- | --- |
 | Display sleep | Existing pmset action | Existing Win32 action |
-| System volume and mute | Native Standard Additions, no third-party dependency; output must be adjustable | Native Core Audio endpoint, x64 absolute volume; ARM64 mute/read only until scalar ABI is validated |
+| System volume and mute | Native Standard Additions, no third-party dependency; output must be adjustable | Native Core Audio endpoint, x64 absolute volume; ARM64 typed scalar setter gated by runtime ABI self-check; physical endpoint acceptance remains conditional |
 | Brightness | Primary display: optional m1ddc DDC first, CoreGraphics software dimming fallback | Native DXVA2 DDC, unambiguous supported primary monitor only |
-| Media | Opt-in Spotify/Music when running; macOS automation permission may be needed | Opt-in global play/pause, next/previous key requests; no player state |
+| Media | Opt-in Spotify/Music when running; optional private IINA/mpv IPC with actual progress, seek and tracks; macOS automation permission may be needed | Opt-in global play/pause, next/previous key requests; no player state |
 | Normal / Movie / Night movie | Configurable defaults 100% / 45% / 20%; Night movie defaults to volume cap 25% | Same configurable presets when brightness is supported |
 | Good night | Mute and display sleep; explicit pause of supported running app only if media enabled | Mute and display sleep, never toggle a possibly paused player |
 | Sleep timer | Persistent timer; same worker remains active while pending | Persistent timer in existing single agent |
@@ -43,7 +43,7 @@ Settings chooses Auto (prefer hardware, then software), Hardware or Software. Un
 
 See [shared-display engineering](engineering/brightness-v0.4.1.md).
 
-Plex/IINA/other app-specific controls, actual media metadata, audio device switching, multi-display configuration, wake-on-LAN and HTTPS service-worker PWA are deferred [roadmap items](ROADMAP.md), not simulated capabilities. The mobile UI is an ordinary local web application; offline control is not possible.
+Optional [IINA/mpv setup](MEDIA.md) is implemented. Plex Companion, other app-specific controls, richer metadata, audio device switching, multi-display configuration, wake-on-LAN and HTTPS service-worker PWA are deferred [roadmap items](ROADMAP.md), not simulated capabilities. The mobile UI is an ordinary local web application; offline control is not possible.
 
 ## Permissions
 
@@ -62,7 +62,7 @@ Alternatively use `dozedesk remote pair --advanced` for a new media-enabled devi
 
 Good Night requests mute and display sleep, plus explicit pause of a supported running macOS player only if the device has media permission. It does not shut down the computer or guarantee the player stopped. The API reports partial failure.
 
-One active timer per computer, owned by its paired device. Schedule for 1–180 minutes via API; mobile presets 15, 30 and 60 minutes. The timer persists to disk and the phone can disconnect. macOS launchd keeps or restarts its single worker only while the pending timer file exists; the ordinary idle timeout resumes after completion/cancellation unless a native software session already requires the passive worker. Windows uses the existing resident agent.
+One active timer per computer, owned by its paired device. Schedule for 1–180 minutes via the API or mobile custom input; quick presets remain 15, 30 and 60 minutes. The timer persists to disk and the phone can disconnect. macOS launchd keeps or restarts its single worker only while the pending timer file exists; the ordinary idle timeout resumes after completion/cancellation unless a native software session already requires the passive worker. Windows uses the existing resident agent.
 
 The task is claimed before any action, so a crash after claim may cause a partial/missed scene, but it will not silently repeat. A timer more than five minutes late (e.g. computer slept/offline) expires instead of unexpectedly muting or blanking the computer later. Revoking the owner or uninstalling cancels future actions; a command already in progress cannot be undone. No wake lock or computer sleep policy is changed.
 

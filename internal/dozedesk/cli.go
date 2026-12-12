@@ -22,7 +22,7 @@ import (
 	qrcode "github.com/skip2/go-qrcode"
 )
 
-const version = "0.4.2"
+const version = "0.4.3"
 const defaultPort = 18745
 const label = "eu.hktse.dozedesk"
 
@@ -303,15 +303,18 @@ func install(args []string, dir string) error {
 	if runtime.GOOS != "darwin" && runtime.GOOS != "windows" {
 		return errors.New("install supports macOS and Windows only")
 	}
-	f := flag.NewFlagSet("install", flag.ContinueOnError)
-	mode := f.String("mode", "", "lan, tailscale, both")
-	ip := f.String("lan-ip", "", "override detected LAN IP")
-	port := f.Int("port", defaultPort, "port")
-	personal := f.Bool("personalized", false, "macOS: sign the preconfigured shortcut (Apple receives a copy)")
-	generic := f.Bool("generic", false, "skip personalized signing")
-	noPair := f.Bool("no-pair", false, "do not create a pairing link")
+	f := cliFlagSet("install")
+	mode := f.String("mode", "", cliText("Choose transport")+" (lan, tailscale, both)")
+	ip := f.String("lan-ip", "", cliText("Override detected LAN IP"))
+	port := f.Int("port", defaultPort, cliText("Port"))
+	personal := f.Bool("personalized", false, cliText("macOS: sign the preconfigured shortcut (Apple receives a copy)"))
+	generic := f.Bool("generic", false, cliText("Skip personalized signing"))
+	noPair := f.Bool("no-pair", false, cliText("Do not create a pairing link"))
 	if e := f.Parse(args); e != nil {
 		return e
+	}
+	if f.NArg() != 0 {
+		return errors.New("Unexpected positional argument")
 	}
 	cfgPath := filepath.Join(dir, "config.json")
 	old, readErr := os.ReadFile(cfgPath)
@@ -335,13 +338,13 @@ func install(args []string, dir string) error {
 		if !*personal && !*generic {
 			*noPair = true
 		}
-		fmt.Println("Existing configuration detected; preserving transport, address, port and key.")
+		fmt.Println(cliText("Existing configuration detected; preserving transport, address, port and key."))
 	} else {
 		r := bufio.NewReader(os.Stdin)
 		if *mode == "" {
-			fmt.Println("DozeDesk " + version + " · choose transport")
-			fmt.Println("  1  Local Wi-Fi / Ethernet (recommended)\n  2  Tailscale\n  3  Both")
-			switch ask(r, "Select [1]: ", "1") {
+			fmt.Println("DozeDesk " + version + " · " + cliText("Choose transport"))
+			fmt.Printf("  1  %s\n  2  Tailscale\n  3  %s\n", cliText("Local Wi-Fi / Ethernet (recommended)"), cliText("Both"))
+			switch ask(r, cliText("Select [1]:")+" ", "1") {
 			case "1", "lan":
 				*mode = "lan"
 			case "2", "tailscale":
@@ -352,7 +355,7 @@ func install(args []string, dir string) error {
 				return errors.New("invalid selection")
 			}
 			if runtime.GOOS == "darwin" && !*personal && !*generic && !*noPair {
-				*personal = strings.EqualFold(ask(r, "Preconfigure address + dedicated key? Apple receives a copy for signing. [y/N]: ", "n"), "y")
+				*personal = strings.EqualFold(ask(r, cliText("Preconfigure address + dedicated key? Apple receives a copy for signing. [y/N]:")+" ", "n"), "y")
 			}
 		}
 		if *personal && *generic {
@@ -418,7 +421,7 @@ func install(args []string, dir string) error {
 		}
 		time.Sleep(500 * time.Millisecond)
 	}
-	fmt.Println("✓ Installed and responding. No system sleep settings changed.")
+	fmt.Println("✓ " + cliText("Installed and responding. No system sleep settings changed."))
 	if *noPair {
 		return nil
 	}
@@ -426,7 +429,7 @@ func install(args []string, dir string) error {
 }
 func doctor(dir string) error {
 	fmt.Println("DozeDesk "+version, "·", runtime.GOOS, runtime.GOARCH)
-	fmt.Println("Detected private LAN addresses:")
+	fmt.Println(cliText("Detected private LAN addresses:"))
 	for _, e := range candidates() {
 		fmt.Println(" ", e.IP, e.CIDR)
 	}
@@ -438,12 +441,12 @@ func doctor(dir string) error {
 		return e
 	}
 	for _, x := range c.Endpoints {
-		fmt.Println("Configured:", x.Mode, x.URL(c.Port))
+		fmt.Println(cliText("Configured:"), x.Mode, x.URL(c.Port))
 	}
 	if e = localCheck(c); e != nil {
 		return e
 	}
-	fmt.Println("✓ Authenticated health check passed (no display action)")
+	fmt.Println("✓ " + cliText("Authenticated health check passed (no display action)"))
 	return nil
 }
 func run() error {
@@ -451,12 +454,21 @@ func run() error {
 	if e != nil {
 		return e
 	}
-	if len(os.Args) < 2 {
-		fmt.Println("DozeDesk " + version + "\n  install [--mode lan|tailscale|both] [--personalized|--generic]\n  pair [--personalized]     New 15-minute QR / import page\n  remote pair [--advanced]  Pair DozeDesk web remote\n  remote launcher | share-link URL-or-clear | devices | revoke ID | enable-media ID | disable-media ID\n  status | doctor          Read-only health check\n  uninstall [--purge]      Remove autostart (purge removes settings)\n  serve                    Internal background agent")
+	if len(os.Args) < 2 || os.Args[1] == "help" || os.Args[1] == "--help" || os.Args[1] == "-h" {
+		printCLIHelp()
 		return nil
 	}
+
+	if len(os.Args) >= 3 && (os.Args[2] == "--help" || os.Args[2] == "-h") && os.Args[1] != "install" && os.Args[1] != "pair" && os.Args[1] != "uninstall" {
+		printCLIHelp()
+		return nil
+	}
+
 	switch os.Args[1] {
 	case "install":
+		if len(os.Args) == 3 && (os.Args[2] == "--help" || os.Args[2] == "-h") {
+			return install(os.Args[2:], dir)
+		}
 		return installMigrated(os.Args[2:], dir)
 	case "serve-activated":
 		c, e := loadConfig(dir)
@@ -471,10 +483,13 @@ func run() error {
 		}
 		return serve(dir, c)
 	case "pair":
-		f := flag.NewFlagSet("pair", flag.ContinueOnError)
-		p := f.Bool("personalized", false, "macOS: Apple signs preconfigured shortcut")
+		f := cliFlagSet("pair")
+		p := f.Bool("personalized", false, cliText("macOS: sign the preconfigured shortcut (Apple receives a copy)"))
 		if e = f.Parse(os.Args[2:]); e != nil {
 			return e
+		}
+		if f.NArg() != 0 {
+			return errors.New("Unexpected positional argument")
 		}
 		c, e := loadConfig(dir)
 		if e != nil {
@@ -484,6 +499,8 @@ func run() error {
 			return e
 		}
 		return createPair(dir, c, *p)
+	case "media":
+		return mediaSocketCommand(dir, os.Args[2:])
 	case "remote":
 		c, e := loadConfig(dir)
 		if e != nil {
@@ -491,12 +508,18 @@ func run() error {
 		}
 		return remoteCommand(dir, c, os.Args[2:])
 	case "status", "doctor":
+		if len(os.Args) != 2 {
+			return errors.New("Unexpected positional argument")
+		}
 		return doctor(dir)
 	case "uninstall":
-		f := flag.NewFlagSet("uninstall", flag.ContinueOnError)
-		purge := f.Bool("purge", false, "also delete configuration and keys")
+		f := cliFlagSet("uninstall")
+		purge := f.Bool("purge", false, cliText("Also delete configuration and keys"))
 		if e = f.Parse(os.Args[2:]); e != nil {
 			return e
+		}
+		if f.NArg() != 0 {
+			return errors.New("Unexpected positional argument")
 		}
 		if e = uninstallAutostart(dir); e != nil {
 			return e
@@ -514,10 +537,10 @@ func run() error {
 					return e
 				}
 			}
-			fmt.Println("Autostart, settings, pairing files and API key removed; CLI retained.")
+			fmt.Println(cliText("Autostart, settings, pairing files and API key removed; CLI retained."))
 			return nil
 		}
-		fmt.Println("Autostart removed; configuration retained.")
+		fmt.Println(cliText("Autostart removed; configuration retained."))
 		return nil
 	case "build-templates":
 		return buildTemplates()
@@ -535,8 +558,12 @@ func printQR(url string) {
 	}
 }
 func Main() {
-	if e := run(); e != nil {
+	if e := initCLILanguage(); e != nil {
 		fmt.Fprintln(os.Stderr, "DozeDesk:", e)
+		os.Exit(1)
+	}
+	if e := run(); e != nil && !errors.Is(e, flag.ErrHelp) {
+		fmt.Fprintln(os.Stderr, "DozeDesk:", cliText("Error:"), cliText(e.Error()))
 		os.Exit(1)
 	}
 }

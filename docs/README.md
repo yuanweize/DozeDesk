@@ -1,6 +1,6 @@
 # DozeDesk documentation
 
-Current released baseline: **v0.4.2**. Documentation on main includes post-release measurements and editorial improvements. Previously published ZIPs and tags are immutable snapshots; consult this index on GitHub for the maintained guides. The current release adds browser localization and passive runtime optimizations; historical records are retained for engineering traceability, not current installation instructions.
+Current released baseline: **v0.4.3**. Documentation on main includes post-release measurements and editorial improvements. Previously published ZIPs and tags are immutable snapshots; consult this index on GitHub for the maintained guides. The current release adds CLI localization, private media IPC and native ARM64 Windows verification; historical records are retained for engineering traceability, not current installation instructions.
 
 ## Users
 
@@ -10,6 +10,7 @@ Current released baseline: **v0.4.2**. Documentation on main includes post-relea
 | [中文使用说明](README.zh-CN.md) | 完整中文安装、使用与维护指南 |
 | [Capabilities](DOZEDESK.md) | Supported functions and platform limitations |
 | [iPhone setup](IOS.md) | Browser pairing, Control Center and optional instant Screen Off |
+| [Optional media integration](MEDIA.md) | Private IINA/mpv socket and capability limits |
 | [Languages and localization](LOCALIZATION.md) | Automatic selection, 16 supported locales, contribution workflow |
 | [Operations](OPERATIONS.md) | CLI, upgrade/migration, diagnosis and uninstall |
 | [Security and privacy](SECURITY.md) | Credentials, permissions and transport boundaries |
@@ -35,4 +36,4 @@ Current released baseline: **v0.4.2**. Documentation on main includes post-relea
 - [v0.3.2 security build audit](engineering/security-v0.3.2.md)
 - [Changelog](../CHANGELOG.md)
 
-Raw JSON evidence is under [evidence](evidence/). [Screenshots](screenshots/) include actual versioned v0.3.0, v0.3.5, v0.4.0, v0.4.1 and v0.4.2 browser captures, with private host labels and visible panel URL redacted where applicable. Current release adds 16-language browser localization and lower passive overhead; historical resource samples retain their version labels. Versioned reports and measurements are not retroactively rewritten to suggest they tested a newer build.
+Raw JSON evidence is under [evidence](evidence/). [Screenshots](screenshots/) include actual versioned v0.3.0, v0.3.5, v0.4.0, v0.4.1 v0.4.2 and v0.4.3 browser captures, with private host labels and visible panel URL redacted where applicable. Current release adds CLI languages, private player IPC and custom timers; historical resource samples retain their version labels. Versioned reports and measurements are not retroactively rewritten to suggest they tested a newer build.

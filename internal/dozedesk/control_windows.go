@@ -3,8 +3,10 @@ package dozedesk
 import (
 	"errors"
 	"fmt"
+	"github.com/ebitengine/purego"
 	"math"
 	"runtime"
+	"sync"
 	"syscall"
 	"unsafe"
 )
@@ -81,12 +83,53 @@ func readAudio() (s AudioState, e error) {
 	})
 	return
 }
+
+// The ARM64 ABI passes float32 in a SIMD register, not a general-purpose
+// integer register. Verify the pinned FFI against the OS C runtime before
+// advertising absolute volume; no audio endpoint is modified by this probe.
+var armVolumeProbe struct {
+	once sync.Once
+	ok   bool
+}
+
+func armVolumeABI() bool {
+	if runtime.GOARCH != "arm64" {
+		return false
+	}
+	armVolumeProbe.once.Do(func() {
+		defer func() {
+			if recover() != nil {
+				armVolumeProbe.ok = false
+			}
+		}()
+		dll := syscall.NewLazyDLL("ucrtbase.dll")
+		p := dll.NewProc("modff")
+		if p.Find() != nil {
+			return
+		}
+		var modff func(float32, *float32) float32
+		purego.RegisterFunc(&modff, p.Addr())
+		var integral float32
+		frac := modff(3.25, &integral)
+		armVolumeProbe.ok = frac == .25 && integral == 3
+	})
+	return armVolumeProbe.ok
+}
 func setAudioVolume(n int) error {
-	if runtime.GOARCH != "amd64" {
-		return errors.New("absolute volume setter not verified on this architecture")
+	if n < 0 || n > 100 {
+		return errors.New("invalid endpoint volume")
+	}
+	if !volumeWritable() {
+		return errors.New("absolute volume setter unavailable on this architecture")
 	}
 	return withVolume(func(v unsafe.Pointer) error {
-		r, _, _ := syscall.SyscallN(comMethod(v, 7), uintptr(v), uintptr(math.Float32bits(float32(n)/100)), 0)
+		scalar := float32(n) / 100
+		if runtime.GOARCH == "arm64" {
+			var set func(unsafe.Pointer, float32, unsafe.Pointer) int32
+			purego.RegisterFunc(&set, comMethod(v, 7))
+			return hr(uintptr(uint32(set(v, scalar, nil))))
+		}
+		r, _, _ := syscall.SyscallN(comMethod(v, 7), uintptr(v), uintptr(math.Float32bits(scalar)), 0)
 		return hr(r)
 	})
 }
@@ -117,5 +160,18 @@ func mediaAction(a string) error {
 	p.Call(k, 0, 2, 0)
 	return nil
 }
-func volumeWritable() bool         { return runtime.GOARCH == "amd64" }
+func volumeWritable() bool         { return runtime.GOARCH == "amd64" || armVolumeABI() }
 func explicitPauseAvailable() bool { return false }
+
+func nativeMediaInfo() *PlayerInfo {
+	if mediaAvailable() {
+		return &PlayerInfo{Kind: "system"}
+	}
+	return nil
+}
+func nativeMediaActionFor(expected, a string) error {
+	if expected != "" && expected != "system" {
+		return errors.New("media player changed")
+	}
+	return mediaAction(a)
+}

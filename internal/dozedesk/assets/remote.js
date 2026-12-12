@@ -80,8 +80,10 @@ function showPair(){revision++;state=null;online=false;closeSettings();$('loadin
 function setOnline(value){online=value;$('connection-dot').classList.toggle('online',value);$('connection').textContent=value?(state.mode==='tailscale'?'Tailscale':t('Local Wi-Fi')):t('Disconnected');syncControls()}
 function syncControls(){
  const blocked=busy||!online||!state;
+ const timerBlocked=blocked||!!state?.timer&&!state.timer.owned;
+ $('timer-minutes').disabled=timerBlocked;$('set-timer').disabled=timerBlocked;
  $('controls').setAttribute('aria-busy',String(busy));
- actionButtons().forEach(x=>{x.disabled=blocked||(x.hasAttribute('data-minutes')&&!!state?.timer&&!state.timer.owned)||(x.classList.contains('view-mode')&&typeof state?.brightness!=='number')});
+ actionButtons().forEach(x=>{x.disabled=blocked||(x.hasAttribute('data-minutes')&&!!state?.timer&&!state.timer.owned)||(x.classList.contains('view-mode')&&typeof state?.brightness!=='number')||(x.dataset.action?.startsWith('media.')&&!state?.media)});
  $('volume').disabled=blocked||!state?.audio||!state.volume_writable;
  $('mute').disabled=blocked||!state?.audio;
  $('brightness').disabled=blocked||typeof state?.brightness!=='number';
@@ -104,6 +106,17 @@ function render(s){
  $('brightness-note').textContent=t(hasBrightness?(s.brightness_mode==='software'?(s.brightness_capabilities?.conflict?'Software · external image is the new baseline':'Software dimming · 100% = current baseline'):'Hardware backlight · DDC/CI'):'Display asleep or unsupported');
  if(hasBrightness){if(!dragging.has('brightness')){$('brightness').value=s.brightness;$('brightness-value').textContent=s.brightness+'%'}}else $('brightness-value').textContent=t('Unavailable');
  $('media').hidden=!s.media;
+ const player=s.player;
+ const extra=$('player-extra');extra.hidden=player?.kind!=='mpv';
+ for(const b of extra.querySelectorAll('button')){
+  const a=b.dataset.action;b.hidden=a.startsWith('media.seek')?!player?.seekable:a==='media.audio'?!(player?.audio_tracks>1):!(player?.subtitle_tracks>0);
+ }
+ const playerState=$('player-state');
+ playerState.hidden=player?.kind!=='mpv';
+ if(player?.kind==='mpv'){
+  const time=n=>typeof n==='number'?Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0'):'—';
+  playerState.textContent='IINA / mpv · '+t(player.paused?'Paused':'Playing')+' · '+time(player.position)+' / '+time(player.duration);
+ }
  $('permissions').textContent=t(s.advanced?'Display, audio, timer and supported media.':'Display, audio and sleep timer.');
  $('shortcut-note').textContent=t(s.shortcut_preconfigured?'The signed file already contains your panel URL.':'Generic shortcut: enter the panel URL once.');
  const share=$('icloud-shortcut');
@@ -132,6 +145,7 @@ async function refresh(){
 }
 async function perform(action,extra={}){
  if(busy||!state||!online)return;
+ if(action.startsWith('media.')&&state.player?.kind)extra={...extra,player:state.player.kind};
  if(action==='display.brightness'||['scene.normal','scene.movie','scene.nightmovie'].includes(action))extra={...extra,method:state.brightness_mode};
  busy=true;revision++;syncControls();
  try{
@@ -174,6 +188,7 @@ $('copy-url').onclick=async()=>{try{if(navigator.clipboard&&window.isSecureConte
 document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>perform(b.dataset.action));
 document.querySelectorAll('[data-minutes]').forEach(b=>b.onclick=()=>perform('timer.set',{value:Number(b.dataset.minutes)}));
 $('cancel-timer').onclick=()=>perform('timer.cancel');
+$('custom-timer').onsubmit=e=>{e.preventDefault();const n=$('timer-minutes').valueAsNumber;if(Number.isInteger(n)&&n>=1&&n<=180)perform('timer.set',{value:n});else notice(t('Timer must be 1–180 minutes'))};
 $('mute').onclick=()=>{if(state?.audio)perform('audio.mute',{enabled:!state.audio.muted})};
 $('dim').onclick=()=>perform('display.brightness',{value:15});
 for(const [id,action] of [['volume','audio.volume'],['brightness','display.brightness']]){

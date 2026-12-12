@@ -49,10 +49,12 @@ type remoteOps struct {
 	setBrightness       func(int) error
 	media               func(string) error
 	mediaAvailable      func() bool
+	mediaDetails        func() *PlayerInfo
+	mediaFor            func(string, string) error
 }
 
 func nativeRemoteOps() *remoteOps {
-	return &remoteOps{audio: readAudio, volume: setAudioVolume, mute: setAudioMute, brightness: readBrightness, brightnessInfo: readBrightnessInfo, brightnessCaps: nativeBrightnessCapabilities, setBrightnessMethod: setNativeBrightness, releaseBrightness: releaseNativeBrightness, canSetVolume: volumeWritable, setBrightness: setBrightness, media: mediaAction, mediaAvailable: mediaAvailable}
+	return &remoteOps{audio: readAudio, volume: setAudioVolume, mute: setAudioMute, brightness: readBrightness, brightnessInfo: readBrightnessInfo, brightnessCaps: nativeBrightnessCapabilities, setBrightnessMethod: setNativeBrightness, releaseBrightness: releaseNativeBrightness, canSetVolume: volumeWritable, setBrightness: setBrightness, media: mediaAction, mediaAvailable: mediaAvailable, mediaDetails: nativeMediaInfo, mediaFor: nativeMediaActionFor}
 }
 func digest(s string) string           { d := sha256.Sum256([]byte(s)); return hex.EncodeToString(d[:]) }
 func devicePath(dir, id string) string { return filepath.Join(dir, "remote-devices", id+".json") }
@@ -299,8 +301,18 @@ func (a *agent) remoteHandler(w http.ResponseWriter, r *http.Request, ep Endpoin
 		if ae == nil {
 			av = audio
 		}
+		var player *PlayerInfo
+		media := false
+		if d.Advanced {
+			if ops.mediaDetails != nil {
+				player = ops.mediaDetails()
+				media = player != nil
+			} else {
+				media = ops.mediaAvailable()
+			}
+		}
 		host, _ := os.Hostname()
-		jsonReply(w, 200, M{"ok": true, "host": host, "version": version, "mode": ep.Mode, "audio": av, "brightness": brightness, "brightness_mode": kind, "brightness_capabilities": caps, "preferences": prefs, "media": d.Advanced && ops.mediaAvailable(), "advanced": d.Advanced, "icloud_share_url": readShareLink(a.dir), "shortcut_preconfigured": launcherReady(a.dir, ep.URL(a.config.Port)+"/remote/"), "volume_writable": volumeWritable(), "timer": a.timerStatus(d.ID)})
+		jsonReply(w, 200, M{"ok": true, "host": host, "version": version, "mode": ep.Mode, "audio": av, "brightness": brightness, "brightness_mode": kind, "brightness_capabilities": caps, "preferences": prefs, "media": media, "player": player, "advanced": d.Advanced, "icloud_share_url": readShareLink(a.dir), "shortcut_preconfigured": launcherReady(a.dir, ep.URL(a.config.Port)+"/remote/"), "volume_writable": volumeWritable(), "timer": a.timerStatus(d.ID)})
 		return
 	}
 	if path != "/remote/api/action" || r.Method != "POST" {
@@ -312,6 +324,7 @@ func (a *agent) remoteHandler(w http.ResponseWriter, r *http.Request, ep Endpoin
 		Value   *int   `json:"value,omitempty"`
 		Enabled *bool  `json:"enabled,omitempty"`
 		Method  string `json:"method,omitempty"`
+		Player  string `json:"player,omitempty"`
 	}
 	if decodeRemote(w, r, &input) != nil {
 		remoteError(w, 400, "Invalid action")
@@ -365,12 +378,19 @@ func (a *agent) remoteHandler(w http.ResponseWriter, r *http.Request, ep Endpoin
 		}
 		err = ops.releaseBrightness()
 
-	case "media.toggle", "media.next", "media.previous", "media.pause":
-		if !d.Advanced || !ops.mediaAvailable() {
+	case "media.toggle", "media.next", "media.previous", "media.pause", "media.seekback", "media.seekforward", "media.subtitle", "media.audio":
+		if !d.Advanced {
 			remoteError(w, 403, "Media control not enabled or unavailable")
 			return
 		}
-		err = ops.media(input.Action)
+		if ops.mediaFor != nil {
+			err = ops.mediaFor(input.Player, input.Action)
+		} else if ops.mediaAvailable() && input.Player == "" && (input.Action == "media.toggle" || input.Action == "media.next" || input.Action == "media.previous" || input.Action == "media.pause") {
+			err = ops.media(input.Action)
+		} else {
+			remoteError(w, 403, "Media control not enabled or unavailable")
+			return
+		}
 	case "scene.normal", "scene.movie", "scene.nightmovie":
 		result := a.viewingScene(ops, input.Action, prefs, input.Method)
 		status := 200
@@ -420,6 +440,10 @@ func (a *agent) goodnight(ops *remoteOps, advanced bool, source, peer, device st
 	return M{"ok": mute && off && pause != "failed", "action": "scene.goodnight", "muted": mute, "display_sleep_requested": off, "media_pause": pause}
 }
 func remoteCommand(dir string, c Config, args []string) error {
+	if len(args) == 2 && args[0] == "pair" && (args[1] == "--help" || args[1] == "-h") {
+		printCLIHelp()
+		return nil
+	}
 	if len(args) == 0 || args[0] == "pair" {
 		advanced, personal := false, false
 		for _, arg := range args[min(1, len(args)):] {
@@ -436,7 +460,7 @@ func remoteCommand(dir string, c Config, args []string) error {
 		if e != nil {
 			return e
 		}
-		fmt.Println("DozeDesk · scan once to pair (10 minutes, single use):\n" + url)
+		fmt.Println("DozeDesk · " + cliText("Scan once to pair (10 minutes, single use):") + "\n" + url)
 		printQR(url)
 		return nil
 	}
@@ -453,11 +477,14 @@ func remoteCommand(dir string, c Config, args []string) error {
 				if e := prepareLauncher(dir, base); e != nil {
 					return e
 				}
-				fmt.Println("Signed launcher ready:", base)
+				fmt.Println(cliText("Signed launcher ready:"), base)
 			}
 		}
 		return nil
 	case "devices":
+		if len(args) != 1 {
+			return errors.New("Unexpected positional argument")
+		}
 		files, e := os.ReadDir(filepath.Join(dir, "remote-devices"))
 		if os.IsNotExist(e) {
 			return nil

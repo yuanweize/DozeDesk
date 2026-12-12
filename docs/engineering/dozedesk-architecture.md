@@ -1,6 +1,6 @@
 # DozeDesk system architecture
 
-**Current implementation: v0.4.2**, built with Go 1.26.12. This document describes implemented behavior, not a proposed future design. [Runtime lifecycle](socket-activation.md) · [API](../API.md) · [Security](../SECURITY.md) · [Validation](TESTING.md)
+**Current implementation: v0.4.3**, built with Go 1.26.12. This document describes implemented behavior, not a proposed future design. [Runtime lifecycle](socket-activation.md) · [API](../API.md) · [Security](../SECURITY.md) · [Validation](TESTING.md)
 
 ## Product boundary and design decisions
 
@@ -36,6 +36,8 @@ flowchart TD
 | `remote.go` | One-time browser grants, cookie authentication, scoped actions, local device management |
 | `display_audit.go` | Central display request wrapper, source and outcome audit |
 | `timer.go` | Persistent single-owner timer, cancellation, late expiry, at-most-once execution |
+| `media_mpv_unix.go`, `player.go` | Fixed private UNIX-socket player protocol; bounded state and commands |
+| `cli_locale.go`, platform locale files | CLI-only locale selection; no worker dictionary allocation |
 | `locale.go`, `assets/i18n.js`, `assets/locales/` | Allowlisted static locale delivery and browser-only language selection |
 | `launcher.go` | Endpoint-specific signed URL-only launcher cache |
 | `shortcut.go` | Embedded assets, QR pairing workflow and Apple signing |
@@ -65,7 +67,7 @@ Browser mutations require exact HTTP Origin, a fixed custom header, bounded JSON
 
 macOS display sleep calls `pmset displaysleepnow`. Audio uses built-in AppleScript Standard Additions, not a CoreAudio helper. Brightness prefers a compatible existing m1ddc executable and successful DDC read/range query. CoreGraphics software fallback scales a validated original RGB color table, verifies readback and retains the same worker passively for the service session after a gamma write. No extra daemon. Media uses fixed AppleScript commands for an already-running Spotify or Music; permissions may be required.
 
-Windows display sleep posts a Win32 monitor-power request. Audio uses the default Core Audio endpoint; absolute volume is enabled on x64, read/mute on ARM64. Brightness uses DXVA2 only for an unambiguous supported primary monitor. Opt-in media sends global media key requests; explicit pause is not guaranteed, so Good Night never toggles a potentially paused player on Windows.
+Windows display sleep posts a Win32 monitor-power request. Audio uses the default Core Audio endpoint; absolute volume uses the existing x64 syscall path or a typed ARM64 call through purego, gated by an OS CRT float/pointer ABI self-check. Brightness uses DXVA2 only for an unambiguous supported primary monitor. Opt-in media sends global media key requests; explicit pause is not guaranteed, so Good Night never toggles a potentially paused player on Windows.
 
 Hardware and app support are conditional. State response exposes audio/brightness availability and media permission/capability rather than inventing measurements. An accepted display or media command is not proof of physical effect. See [support matrix](../DOZEDESK.md).
 
@@ -102,3 +104,5 @@ A dedicated iOS app adds distribution/signing overhead; Shortcuts-only menus are
 ## References
 
 [Apple launch_activate_socket](https://developer.apple.com/documentation/xpc/launch_activate_socket) · [Apple Control Center Shortcuts](https://support.apple.com/guide/shortcuts/run-shortcuts-from-control-center-apd06a9201d4/ios) · [Microsoft endpoint volume](https://learn.microsoft.com/en-us/windows/win32/coreaudio/endpoint-volume-controls) · [Monitor configuration](https://learn.microsoft.com/en-us/windows/win32/monitor/monitor-configuration-functions) · [m1ddc](https://github.com/waydabber/m1ddc).
+
+The optional player adapter is an IPC client, not another worker. It opens a short-lived connection only for a media-authorized query or command. The primary browser sends the observed player kind on a mutation. A missing mpv socket does not silently redirect the action to Spotify/Music. The existing Good Night permission and explicit-pause semantics remain intact. [Media guide](../MEDIA.md).

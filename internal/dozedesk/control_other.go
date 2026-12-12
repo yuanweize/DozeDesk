@@ -44,3 +44,16 @@ func setNativeBrightness(kind string, v int) error {
 	return setBrightness(v)
 }
 func releaseNativeBrightness() error { return errors.New("software dimming unavailable") }
+
+func nativeMediaInfo() *PlayerInfo {
+	if mediaAvailable() {
+		return &PlayerInfo{Kind: "system"}
+	}
+	return nil
+}
+func nativeMediaActionFor(expected, a string) error {
+	if expected != "" && expected != "system" {
+		return errors.New("media player changed")
+	}
+	return mediaAction(a)
+}

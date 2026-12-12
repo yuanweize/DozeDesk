@@ -198,11 +198,40 @@ func mediaPlayer() string {
 	}
 	return ""
 }
-func mediaAvailable() bool { return mediaPlayer() != "" }
-func mediaAction(a string) error {
+func nativeMediaInfo() *PlayerInfo {
+	if dir, e := stateDir(); e == nil {
+		if p := mpvState(dir); p != nil {
+			return p
+		}
+	}
+	switch mediaPlayer() {
+	case "Spotify":
+		return &PlayerInfo{Kind: "spotify"}
+	case "Music":
+		return &PlayerInfo{Kind: "music"}
+	}
+	return nil
+}
+func mediaAvailable() bool       { return nativeMediaInfo() != nil }
+func mediaAction(a string) error { return nativeMediaActionFor("", a) }
+func nativeMediaActionFor(expected, a string) error {
+	if expected == "" {
+		p := nativeMediaInfo()
+		if p == nil {
+			return errors.New("no supported player")
+		}
+		expected = p.Kind
+	}
+	if expected == "mpv" {
+		dir, e := stateDir()
+		if e != nil {
+			return e
+		}
+		return mpvAction(dir, a)
+	}
 	p := mediaPlayer()
-	if p == "" {
-		return errors.New("no supported player")
+	if p == "" || (expected == "spotify" && p != "Spotify") || (expected == "music" && p != "Music") || (expected != "spotify" && expected != "music") {
+		return errors.New("media player changed")
 	}
 	commands := map[string]string{"media.toggle": "playpause", "media.pause": "pause", "media.next": "next track", "media.previous": "previous track"}
 	s, ok := commands[a]

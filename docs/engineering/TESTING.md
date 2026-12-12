@@ -1,8 +1,8 @@
 # Testing and release acceptance
 
-**Current baseline: v0.4.2.** Distinguish source checks, disposable VM integration, installed-host measurements and physical device acceptance. Passing CI does not establish every hardware capability.
+**Current baseline: v0.4.3.** Distinguish source checks, disposable VM integration, installed-host measurements and physical device acceptance. Passing CI does not establish every hardware capability.
 
-## Current v0.4.2 verification
+## Historical v0.4.2 verification
 
 See the newest acceptance section below. The v0.4.1 release was independently rechecked: [CI 5/5](https://github.com/yuanweize/DozeDesk/actions/runs/48980302015), [Release 4/4](https://github.com/yuanweize/DozeDesk/actions/runs/48980302011), all five ZIPs and both bootstrap files downloaded and verified against the published SHA-256 manifest; macOS latest bootstrap --verify-only passed.
 
@@ -59,7 +59,7 @@ The Windows VM lifecycle script requires a disposable GitHub Actions runner; it 
 
 ## Physical acceptance still pending
 
-Windows physical display and actual adjustable audio hardware (VM audio skipped), Windows ARM64 absolute volume setter, supported external DDC hardware, actual iPhone Shortcut import/Control Center and standalone Safari cookies, physical media commands, real OS reboot/sleep timer behavior and prolonged endurance. The Mac browser same-value audio write is not proof every audio output or arbitrary volume transition works. Apple signing is not physical iPhone acceptance.
+Windows physical display and actual adjustable audio hardware (VM audio skipped), Windows ARM64 physical endpoint read/write, supported external DDC hardware, actual iPhone Shortcut import/Control Center and standalone Safari cookies, physical media commands, real OS reboot/sleep timer behavior and prolonged endurance. The Mac browser same-value audio write is not proof every audio output or arbitrary volume transition works. Apple signing is not physical iPhone acceptance.
 
 New capability work is deferred in the [roadmap](../ROADMAP.md). Do not mark an unperformed or skipped test as passed.
 
@@ -107,3 +107,11 @@ Opt-in actual display test (requires an awake, unused Mac display and developer 
 - Three-run Gamma comparison benchmark and separate passive resource sample: [raw evidence](../evidence/dozedesk-v0.4.2-resources.json).
 
 [UI evidence](../evidence/dozedesk-v0.4.2-ui.json) · [External writer evidence](../evidence/dozedesk-v0.4.2-external-dimming.json) · [Locale coverage](../LOCALIZATION.md). Full physical iPhone, Windows hardware, real hardware DDC and native-speaker translation review remain open; browser emulation is not a physical-device guarantee.
+
+
+## v0.4.3 acceptance
+
+- CLI: all 16 catalogs and system/explicit language precedence; exact version output; unknown technical diagnostic preservation. Browser: all 16 languages and narrow layout regression, actual installed API scheduling 179 minutes then cancellation, no native sleep/audio action. [Browser evidence](../evidence/dozedesk-v0.4.3-ui.json).
+- Private mpv: unit tests cover owner-only directory, socket type/symlink rejection, fixed command allowlist, response ID handling, advanced-only state and operations. CI additionally runs a real isolated mpv process on Linux with synthetic 30-second media, null audio/video output and two audio tracks plus one subtitle track; source test and release verify must pass.
+- Windows ARM64: native windows-11-arm runner verifies the existing pinned purego ARM64 float/pointer argument and return path against the OS C runtime; volume write is gated by this probe at runtime. Actual endpoint read/write is performed only if the disposable VM has an adjustable endpoint. Physical hardware remains a separate test.
+- The development Mac has IINA 1.4.4 and Plex 1.115.0. Standalone loading of IINA's bundled libmpv failed due to a missing libass rpath, then a libplacebo symbol/version mismatch. The installed IINA application and preferences were not changed; IINA GUI integration remains unverified. Standard mpv IPC is tested independently in CI. Plex Companion and physical device acceptance remain deferred.

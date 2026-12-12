@@ -152,11 +152,11 @@ func createPair(dir string, c Config, personal bool) error {
 	}
 	p := PairState{Code: code, Expires: time.Now().Add(15 * time.Minute).Unix(), Personalized: map[string]bool{}}
 	if personal && runtime.GOOS != "darwin" {
-		fmt.Println("Windows uses signed templates with two import fields; no Apple signing CLI.")
+		fmt.Println(cliText("Windows uses signed templates with two import fields; no Apple signing CLI."))
 		personal = false
 	}
 	if personal {
-		fmt.Println("Signing private, preconfigured shortcut(s) with Apple…")
+		fmt.Println(cliText("Signing private, preconfigured shortcut(s) with Apple…"))
 	}
 	pairDir := filepath.Join(dir, "pair")
 	if e = os.MkdirAll(pairDir, 0700); e != nil {
@@ -170,7 +170,7 @@ func createPair(dir string, c Config, personal bool) error {
 		if personal {
 			path := filepath.Join(pairDir, code+"-"+ep.Mode+".shortcut")
 			if e = signShortcut(workflow(ep.Mode, ep.URL(c.Port)+"/sleep", c.Token, false), path); e != nil {
-				fmt.Fprintln(os.Stderr, "Warning:", e, "; using generic template")
+				fmt.Fprintln(os.Stderr, cliText("Warning:"), e, "; using generic template")
 			} else {
 				p.Personalized[ep.Mode] = true
 			}
@@ -198,20 +198,20 @@ func createPair(dir string, c Config, personal bool) error {
 		}
 	}
 	url := "http://" + c.PairIP + fmt.Sprintf(":%d/p/%s", c.Port, code)
-	fmt.Println("\n  DozeDesk · Pair your iPhone\n  Open on the same trusted Wi-Fi (or selected tailnet).")
+	fmt.Println("\n  DozeDesk · " + cliText("Pair your phone") + "\n  " + cliText("Open on the same trusted Wi-Fi (or selected tailnet)."))
 	for _, ep := range c.Endpoints {
 		if ep.Mode != "pair-only" {
 			fmt.Printf("  %-10s %s/sleep\n", ep.Mode, ep.URL(c.Port))
 		}
 	}
-	fmt.Println("  API key: " + c.Token + "  (private — do not share)")
-	fmt.Println("  Pairing link (15 min): " + url)
+	fmt.Println("  " + cliText("API key (private — do not share):") + " " + c.Token)
+	fmt.Println("  " + cliText("Pairing link (15 min):") + " " + url)
 	printQR(url)
 	for _, ep := range c.Endpoints {
 		if ep.Mode == "tailscale" && ep.IP != c.PairIP {
-			fmt.Println("  Alternate tailnet pairing:", ep.URL(c.Port)+"/p/"+code)
+			fmt.Println("  "+cliText("Alternate tailnet pairing:"), ep.URL(c.Port)+"/p/"+code)
 		}
 	}
-	fmt.Println("  Scan QR → Open DozeDesk remote or install the legacy Screen Off shortcut.")
+	fmt.Println("  " + cliText("Scan QR to open the remote or install the legacy Screen Off shortcut."))
 	return nil
 }

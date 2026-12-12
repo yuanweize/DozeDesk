@@ -1,6 +1,6 @@
 # Performance and resource footprint
 
-**Current v0.4.2 resource sample.** Apple M4 Mac mini, macOS 27.0.1. After the native external-writer test and passive idle interval: 12.4M physical footprint, 18,768 KiB RSS, 0.0% instantaneous CPU, 9,622,978-byte binary. No pending timer. Samples are not controlled before/after workload comparisons.
+**Latest measured v0.4.2 resource sample (historical build).** Apple M4 Mac mini, macOS 27.0.1. After the native external-writer test and passive idle interval: 12.4M physical footprint, 18,768 KiB RSS, 0.0% instantaneous CPU, 9,622,978-byte binary. No pending timer. Samples are not controlled before/after workload comparisons.
 
 The same single worker is retained after a native gamma write to protect external display settings. The idle ticker stops after a quiescent interval, timer waiting blocks without a pending timer, and Go releases unused heap once. No periodic GC or extra process.
 
@@ -50,7 +50,7 @@ The following previously collected multi-cycle results remain version-specific. 
 
 ## What changes with the workload?
 
-A legacy health request starts a small worker. Full state reads invoke the OS audio/brightness adapters and have a higher latency. When the panel is visible, polling every 15 seconds normally keeps the same worker active. For v0.4.2, once the panel stops polling and no pending timer or native gamma session exists, the worker exits. A pending timer or gamma session intentionally keeps one worker active; no second process or persistent WebSocket is required.
+A legacy health request starts a small worker. Full state reads invoke the OS audio/brightness adapters and have a higher latency. When the panel is visible, polling every 15 seconds normally keeps the same worker active. Since v0.4.2, once the panel stops polling and no pending timer or native gamma session exists, the worker exits. A pending timer or gamma session intentionally keeps one worker active; no second process or persistent WebSocket is required.
 
 ## Reproduce
 

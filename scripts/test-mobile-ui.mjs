@@ -39,7 +39,7 @@ try{
  };
  await selectLocale('en');
  assert.equal(await ev("document.getElementById('options').getAttribute('aria-label')"),'Settings');
- const s=JSON.parse(await ev('JSON.stringify(state)'));assert.equal(s.version,'0.4.2');
+ const s=JSON.parse(await ev('JSON.stringify(state)'));assert.equal(s.version,'0.4.3');
  assert.equal(s.preferences.brightness_method,'auto');
  assert.ok(s.brightness_capabilities);
  assert.equal(await ev("document.querySelectorAll('.view-mode').length"),3);
@@ -53,7 +53,7 @@ try{
  const cookies=await call('Network.getCookies',{urls:[origin+'/remote/']});const c=cookies.cookies.find(x=>x.name==='dozedesk_device');assert.ok(c?.httpOnly);deviceID=crypto.createHash('sha256').update(c.value).digest('hex');
  assert.equal(await ev('location.hash'),'');
  await ev("document.getElementById('host').textContent='Mac mini';document.getElementById('notice').hidden=true");
- await screenshot('dozedesk-v0.4.2-dark');
+ await screenshot('dozedesk-v0.4.3-dark');
  for(let i=0;i<5;i++){
   await tap('options');await waitFor(()=>ev('dialog.open'));
   assert.equal(await ev("document.getElementById('options').getAttribute('aria-expanded')"),'true');
@@ -86,9 +86,9 @@ try{
  }
  assert.equal(await ev("document.getElementById('access-details').open"),false);
  await ev("document.getElementById('host').textContent='Mac mini';document.getElementById('panel-url').value='http://192.168.1.10:18745/remote/'");
- await screenshot('dozedesk-v0.4.2-settings');
+ await screenshot('dozedesk-v0.4.3-settings');
  await ev("document.getElementById('access-details').open=true");
- await screenshot('dozedesk-v0.4.2-settings-access');
+ await screenshot('dozedesk-v0.4.3-settings-access');
  await ev("document.getElementById('access-details').open=false");
  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await waitFor(()=>ev('!dialog.open'));
  for(const width of [320,375,390,430]){
@@ -101,7 +101,7 @@ try{
  }
  await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:2,mobile:true});
  await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'light'}]});
- await ev("document.getElementById('host').textContent='Mac mini';document.getElementById('notice').hidden=true");await screenshot('dozedesk-v0.4.2-light');
+ await ev("document.getElementById('host').textContent='Mac mini';document.getElementById('notice').hidden=true");await screenshot('dozedesk-v0.4.3-light');
  // Test every advertised catalog, including RTL, on two actual viewport sizes.
  const locales=['en','zh-Hans','zh-Hant','cs','de','es','fr','pt','it','ru','ja','ko','ar','hi','pl','tr'];
  const labels=[];
@@ -118,7 +118,7 @@ try{
    assert.ok(await ev('dialog.scrollWidth<=dialog.clientWidth'),lang+' settings overflow '+width);
    if(width===390&&['zh-Hans','cs','ar','ja'].includes(lang)){
     await ev("document.getElementById('host').textContent='Mac mini';document.getElementById('panel-url').value='http://192.168.1.10:18745/remote/'");
-    await screenshot('dozedesk-v0.4.2-'+lang+'-settings');
+    await screenshot('dozedesk-v0.4.3-'+lang+'-settings');
    }
    await tap('close-settings');await waitFor(()=>ev('!dialog.open'));
   }
@@ -131,6 +131,12 @@ try{
  assert.equal(await ev('I18n.detect(["xx-ZZ","zh-CN"])'),'zh-Hans');
  assert.equal(await ev('I18n.detect(["xx-ZZ"])'),'en');
  await selectLocale('en');
+ // The production fixture must not have a real timer owned by anyone.
+ assert.equal(await ev('state.timer'),null);
+ await ev("document.getElementById('timer-minutes').value='179'");
+ await tap('set-timer');await waitFor(()=>ev('!busy&&state.timer?.owned===true'));
+ assert.ok(await ev('state.timer.due-Math.floor(Date.now()/1000)>10600'));
+ await tap('cancel-timer');await waitFor(()=>ev('!busy&&state.timer===null'));
  // Actual browser network loss; never dispatch native display/audio actions.
  await call('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
  await ev('refresh()');
@@ -142,6 +148,6 @@ try{
  await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:10,y:15}]});await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await waitFor(()=>ev('!dialog.open'));
  const signed=await fetch(origin+'/remote/shortcut');assert.equal(signed.status,200);assert.ok((signed.headers.get('content-disposition')||'').includes('DozeDesk.shortcut'));assert.ok((await signed.arrayBuffer()).byteLength>1000);
  assert.deepEqual(errors,[]);
- const result={version:s.version,localesTested:16,localeCodes:locales,autoBrowserLocale:'cs-CZ',localePersistence:true,rtl:true,localeViewportWidths:[320,390],browser:'Chrome headless mobile touch emulation',realLocalPairing:true,settingsOpenCloseCycles:5,refreshWhileSettingsOpen:true,escapeClose:true,viewportWidths:[320,375,390,430],offlineControlsDisabled:true,actualNetworkLossAndRecovery:true,viewingSceneButtons:3,customPreferencesPersisted:true,draftSurvivesRefresh:true,saveNoNativeEffects:true,resetPresets:true,backendSelection:true,compactSettings:true,softwareBrightnessLabel:s.brightness_mode==='software',noUnregisteredICloudLink:true,backdropClose:true,downloadRoute:true,signedFileDelivery:true,jsExceptions:0,physicalIPhoneNotTested:true,nativeEffectsExecuted:false,screenshotRedaction:'host label and panel URL only'};
- await fs.writeFile(path.join(root,'docs/evidence/dozedesk-v0.4.2-ui.json'),JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result));
-}finally{if(deviceID)try{execFileSync(bin,['remote','revoke',deviceID],{stdio:'ignore'})}catch{}try{ws?.close()}catch{}chrome.kill('SIGTERM');await delay(500);await fs.rm(profile,{recursive:true,force:true,maxRetries:3})}
+ const result={version:s.version,customTimer179AndCancel:true,localesTested:16,localeCodes:locales,autoBrowserLocale:'cs-CZ',localePersistence:true,rtl:true,localeViewportWidths:[320,390],browser:'Chrome headless mobile touch emulation',realLocalPairing:true,settingsOpenCloseCycles:5,refreshWhileSettingsOpen:true,escapeClose:true,viewportWidths:[320,375,390,430],offlineControlsDisabled:true,actualNetworkLossAndRecovery:true,viewingSceneButtons:3,customPreferencesPersisted:true,draftSurvivesRefresh:true,saveNoNativeEffects:true,resetPresets:true,backendSelection:true,compactSettings:true,softwareBrightnessLabel:s.brightness_mode==='software',noUnregisteredICloudLink:true,backdropClose:true,downloadRoute:true,signedFileDelivery:true,jsExceptions:0,physicalIPhoneNotTested:true,nativeEffectsExecuted:false,screenshotRedaction:'host label and panel URL only'};
+ await fs.writeFile(path.join(root,'docs/evidence/dozedesk-v0.4.3-ui.json'),JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result));
+}finally{if(deviceID)try{await ev("state?.timer?.owned?request('action',{action:'timer.cancel'}):null")}catch{}if(deviceID)try{execFileSync(bin,['remote','revoke',deviceID],{stdio:'ignore'})}catch{}try{ws?.close()}catch{}chrome.kill('SIGTERM');await delay(500);await fs.rm(profile,{recursive:true,force:true,maxRetries:3})}

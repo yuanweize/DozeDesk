@@ -1,6 +1,6 @@
 # Contributing to DozeDesk
 
-Current baseline v0.4.2. The current feature boundary includes 16-language browser UI, viewing presets and shared-display session safety; maintenance, correctness, security and documentation are welcome. New feature proposals belong in the [roadmap](docs/ROADMAP.md), not silently enabled controls.
+Current baseline v0.4.3. The current feature boundary includes 16-language browser/CLI UI, private mpv IPC, viewing presets and shared-display session safety; maintenance, correctness, security and documentation are welcome. New feature proposals belong in the [roadmap](docs/ROADMAP.md), not silently enabled controls.
 
 ## Before changing code
 
@@ -25,7 +25,7 @@ For native integration and release checks see [testing](docs/engineering/TESTING
 
 ## Localization
 
-See [locale guide](docs/LOCALIZATION.md). Update the translation table, regenerate catalogs, validate every locale and check narrow/RTL layouts. Preserve protocol identifiers and avoid network translation dependencies.
+See [locale guide](docs/LOCALIZATION.md). Update both applicable translation tables, regenerate catalogs, validate every locale and check narrow/RTL layouts. Preserve protocol identifiers and avoid network translation dependencies.
 
 ## Documentation and evidence
 

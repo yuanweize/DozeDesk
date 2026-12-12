@@ -428,3 +428,34 @@ func TestPreferencesPerDeviceAndNoNativeEffects(t *testing.T) {
 		t.Fatal("unsupported hardware silently substituted")
 	}
 }
+
+func TestMediaPlayerScopeAndFixedActions(t *testing.T) {
+	a, h, calls, _, _ := remoteFixture(t)
+	seen := ""
+	a.remote.mediaDetails = func() *PlayerInfo { return &PlayerInfo{Kind: "mpv", Seekable: true, AudioTracks: 2, SubtitleTracks: 1} }
+	a.remote.mediaFor = func(player, action string) error { seen = player + ":" + action; return nil }
+	origin := a.config.Endpoints[0].URL(a.config.Port)
+	basic, _ := pairFixture(t, a, h, false)
+	advanced, _ := pairFixture(t, a, h, true)
+	if w := remoteReq(a, h, "GET", "/remote/api/state", "", basic, "", "", ""); w.Code != 200 || strings.Contains(w.Body.String(), `"kind":"mpv"`) {
+		t.Fatal("basic media disclosure", w.Code)
+	}
+	if w := remoteReq(a, h, "GET", "/remote/api/state", "", advanced, "", "", ""); w.Code != 200 || !strings.Contains(w.Body.String(), `"kind":"mpv"`) {
+		t.Fatal("advanced player missing", w.Code)
+	}
+	a.remoteLast = time.Time{}
+	if w := remoteReq(a, h, "POST", "/remote/api/action", `{"action":"media.seekforward","player":"mpv"}`, basic, origin, "1", ""); w.Code != 403 || seen != "" {
+		t.Fatal("permission bypass", w.Code)
+	}
+	a.remoteLast = time.Time{}
+	if w := remoteReq(a, h, "POST", "/remote/api/action", `{"action":"media.seekforward","player":"mpv"}`, advanced, origin, "1", ""); w.Code != 200 || seen != "mpv:media.seekforward" {
+		t.Fatal(w.Code, seen)
+	}
+	a.remoteLast = time.Time{}
+	if w := remoteReq(a, h, "POST", "/remote/api/action", `{"action":"media.run","player":"mpv"}`, advanced, origin, "1", ""); w.Code != 400 {
+		t.Fatal("arbitrary action", w.Code)
+	}
+	if *calls != 0 {
+		t.Fatal("unexpected display effect")
+	}
+}
