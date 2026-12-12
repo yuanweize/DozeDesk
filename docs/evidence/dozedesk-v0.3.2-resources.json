@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-12T09:55:35.936286+01:00",
+  "hardware": "Apple M4 Mac mini",
+  "os": "27.0.1",
+  "version": "0.3.2",
+  "binary_bytes": 9390610,
+  "method": "actual installed service; no display/audio mutations; private values omitted",
+  "cycles": [
+    {
+      "cold_ms": 45.624,
+      "warm_ms": [
+        0.632,
+        0.365,
+        0.419,
+        0.479,
+        0.47,
+        0.455,
+        0.45,
+        0.436,
+        0.498,
+        0.525,
+        0.47,
+        0.46
+      ],
+      "warm_median_ms": 0.465,
+      "active_memory": {
+        "rss_kib": 14640,
+        "cpu_percent_snapshot": 0.0,
+        "cpu_time": "0:00.03",
+        "Physical footprint": "6481K",
+        "Physical footprint (peak)": "6481K"
+      },
+      "idle_exit_wait_seconds": 19.997
+    },
+    {
+      "cold_ms": 30.759,
+      "warm_ms": [
+        0.808,
+        0.545,
+        0.632,
+        0.463,
+        0.511,
+        0.464,
+        0.424,
+        0.415,
+        0.451,
+        0.429,
+        0.427,
+        0.433
+      ],
+      "warm_median_ms": 0.457,
+      "active_memory": {
+        "rss_kib": 14496,
+        "cpu_percent_snapshot": 0.0,
+        "cpu_time": "0:00.03",
+        "Physical footprint": "6321K",
+        "Physical footprint (peak)": "6321K"
+      },
+      "idle_exit_wait_seconds": 20.09
+    }
+  ],
+  "initial_idle_wait_seconds": 0.004,
+  "idle_workers": 0,
+  "remote_state_ms": [
+    459.509,
+    328.891,
+    327.892,
+    309.821,
+    308.835
+  ],
+  "remote_state_median_ms": 327.892,
+  "remote_memory": {
+    "rss_kib": 15792,
+    "cpu_percent_snapshot": 0.4,
+    "cpu_time": "0:00.05",
+    "Physical footprint": "7649K",
+    "Physical footprint (peak)": "7649K"
+  },
+  "pending_timer_memory": {
+    "rss_kib": 15904,
+    "cpu_percent_snapshot": 0.0,
+    "cpu_time": "0:00.06",
+    "Physical footprint": "7729K",
+    "Physical footprint (peak)": "7729K"
+  },
+  "final_idle_wait_seconds": 20.364,
+  "final_idle_workers": 0,
+  "passed": true
+}

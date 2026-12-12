@@ -133,11 +133,11 @@ The legacy pairing link expires after 15 minutes; the separate DozeDesk browser 
 
 ## Why DozeDesk?
 
-Local-first control without a general-purpose remote shell, external relay or idle macOS application process when no timer is pending. The installed v0.3.1 M4 Mac measured 28–35 ms cold health latency, about 6.1 MiB health worker footprint and about 7.2 MiB full remote worker footprint; zero idle workers. See the report for the sampling limits.
+Local-first control without a general-purpose remote shell, external relay or idle macOS application process when no timer is pending. The installed v0.3.2 M4 Mac measured 31–46 ms cold health latency, about 6.25 MiB health worker footprint and about 7.47 MiB full remote worker footprint; zero idle workers. See the report for the sampling limits.
 
-![Measured worker footprint (v0.3.1)](docs/engineering/resources-v0.3.1.svg)
+![Measured worker footprint (v0.3.2)](docs/engineering/resources-v0.3.2.svg)
 
-[Raw resource measurements and limitations](docs/engineering/maintenance-v0.3.1.md)
+[Latest raw resource measurements and limitations](docs/engineering/security-v0.3.2.md)
 
 ## Engineering evidence
 
