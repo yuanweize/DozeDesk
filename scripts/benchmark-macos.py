@@ -39,7 +39,7 @@ def memory():
 cookies=http.cookiejar.CookieJar()
 client=urllib.request.build_opener(urllib.request.ProxyHandler({}),urllib.request.HTTPCookieProcessor(cookies))
 out={"date":datetime.now().astimezone().isoformat(),"hardware":"Apple M4 Mac mini","os":subprocess.check_output(["sw_vers","-productVersion"],text=True).strip(),"version":subprocess.check_output([BIN,"version"],text=True).strip(),"binary_bytes":BIN.stat().st_size,"method":"actual installed service; no display/audio mutations; private values omitted","cycles":[]}
-assert out["version"]=="0.3.1"
+assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+",out["version"])
 device=None
 try:
  out["initial_idle_wait_seconds"]=idle()
@@ -69,7 +69,7 @@ try:
  subprocess.check_call([BIN,"remote","revoke",device],stdout=subprocess.DEVNULL);device=None
  out["final_idle_wait_seconds"]=idle();out["final_idle_workers"]=0
  out["passed"]=True
- target=pathlib.Path(__file__).resolve().parents[1]/"docs/evidence/dozedesk-v0.3.1-resources.json"
+ target=pathlib.Path(__file__).resolve().parents[1]/("docs/evidence/dozedesk-v"+out["version"]+"-resources.json")
  target.write_text(json.dumps(out,indent=2)+"\n")
  print(json.dumps(out,indent=2),flush=True)
 finally:

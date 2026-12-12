@@ -34,7 +34,7 @@ Watching a film? Need to turn down the volume, mute the computer or turn off the
 
 <p align="center"><sub>Actual browser screenshots from the macOS integration test. Computer label redacted; the disabled brightness control reflects unavailable hardware.</sub></p>
 
-[DozeDesk setup and support matrix](docs/DOZEDESK.md) · [Roadmap](docs/ROADMAP.md) · [Maintenance audit](docs/engineering/maintenance-v0.3.1.md)
+[DozeDesk setup and support matrix](docs/DOZEDESK.md) · [Roadmap](docs/ROADMAP.md) · [Maintenance audit](docs/engineering/maintenance-v0.3.1.md) · [Security build audit](docs/engineering/security-v0.3.2.md)
 
 Existing users: run `dozedesk remote pair --personalized` (macOS), or `dozedesk remote pair` (Windows). The normal installer QR also offers the new panel.
 
@@ -211,7 +211,7 @@ A single module with a small public entrypoint and internal implementation avoid
 
 ## Build and test
 
-Go module minimum: 1.23. CI uses Go 1.26 on all platforms and also checks the minimum Go version on Linux. Three pinned Go build dependencies, including a Darwin FFI bridge for the public launch_activate_socket API; no third-party runtime process.
+Go module minimum: 1.23 (source compatibility only; use a supported, patched toolchain for deployment). CI and release builds use the security-patched Go 1.26.12 on all platforms and also checks the minimum Go version on Linux. Three pinned Go build dependencies, including a Darwin FFI bridge for the public launch_activate_socket API; no third-party runtime process.
 
 ```bash
 go mod download

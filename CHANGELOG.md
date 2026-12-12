@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2 — Security maintenance
+
+- Build with Go 1.26.12 (security patch dated 2026-12-08).
+- Require reachable vulnerability scanning on each native CI and release verification platform; retain Go 1.23 source-compatibility check separately.
+- No new control features or configuration changes. Supersedes 0.3.1.
+
 ## 0.3.1 — Naming, migration and maintenance
 
 - Rename repository, module, CLI, package, application state and autostart to DozeDesk.
