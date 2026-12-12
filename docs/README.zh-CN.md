@@ -2,21 +2,21 @@
 
 默认局域网直连，一次安装，iPhone 主屏幕一键请求显示器休眠，电脑继续按原本的电源设置运行。
 
-## 一键安装（v0.2.2）
+## 一键安装与更新
 
 macOS Terminal：
 
 ```bash
-installer="$(curl -fsSL https://raw.githubusercontent.com/yuanweize/ScreenOff/v0.2.2/scripts/bootstrap.sh)" && bash -c "$installer"
+installer="$(curl -fsSL https://github.com/yuanweize/ScreenOff/releases/latest/download/bootstrap.sh)" && bash -c "$installer"
 ```
 
 Windows PowerShell：
 
 ```powershell
-$p = Join-Path ([IO.Path]::GetTempPath()) ("screenoff-" + [guid]::NewGuid() + ".ps1"); Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/yuanweize/ScreenOff/v0.2.2/scripts/bootstrap.ps1 -OutFile $p -ErrorAction Stop; try { powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p } finally { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue }
+$p = Join-Path ([IO.Path]::GetTempPath()) ("screenoff-" + [guid]::NewGuid() + ".ps1"); Invoke-WebRequest -UseBasicParsing https://github.com/yuanweize/ScreenOff/releases/latest/download/bootstrap.ps1 -OutFile $p -ErrorAction Stop; try { powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p } finally { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue }
 ```
 
-自动识别架构、下载、SHA-256 校验、解压、交互式安装并清理临时文件。不需要安装 Go。当前为预览版，使用明确版本链接而非 GitHub 的稳定版 latest 路径。[手动下载](https://github.com/yuanweize/ScreenOff/releases/tag/v0.2.2)。
+自动识别架构、下载、SHA-256 校验、解压、交互式安装并清理临时文件。不需要安装 Go。自动选择最新正式发行版；重复运行同一命令即升级，默认保留现有地址、端口、密钥和网络模式。无需修改命令中的版本号。[手动下载](https://github.com/yuanweize/ScreenOff/releases/latest)。
 
 ## 安装
 

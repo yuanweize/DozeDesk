@@ -4,7 +4,7 @@ ScreenOff is intended for trusted private networks. Never expose the HTTP port t
 
 ## Supported versions
 
-The latest published 0.x preview receives fixes. Older previews may be unsupported.
+The latest regular 0.x release receives fixes. Older releases may be unsupported.
 
 ## Report a vulnerability
 

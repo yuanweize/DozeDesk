@@ -28,4 +28,5 @@ for os in darwin windows; do
   done
 done
 git archive --format=zip --prefix="ScreenOff-v$VERSION/" -o "$OUT/ScreenOff-v$VERSION-source.zip" HEAD
-(cd "$OUT" && shasum -a 256 ./*.zip > SHA256SUMS.txt)
+cp scripts/bootstrap.sh scripts/bootstrap.ps1 "$OUT/"
+(cd "$OUT" && shasum -a 256 ./*.zip ./bootstrap.sh ./bootstrap.ps1 > SHA256SUMS.txt)

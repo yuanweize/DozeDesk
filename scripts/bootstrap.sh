@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Download a pinned public release, verify SHA-256, then run its native installer.
+# Resolve the latest stable release once, verify SHA-256, then run its installer.
 set -euo pipefail
-version=v0.2.2
+version=""
 verify_only=false
 archive_dir=""
 while [[ $# -gt 0 ]]; do
@@ -12,6 +12,15 @@ while [[ $# -gt 0 ]]; do
     *) break ;;
   esac
 done
+if [[ -z "$version" ]]; then
+  [[ -z "$archive_dir" ]] || { echo "--archive-dir requires --version." >&2; exit 1; }
+  # The latest stable release redirects to a versioned tag. Resolve exactly once
+  # so a concurrent release cannot mix an archive with a different manifest.
+  resolved="$(curl --proto '=https' --tlsv1.2 -fsSL --retry 2 -o /dev/null -w '%{url_effective}' https://github.com/yuanweize/ScreenOff/releases/latest)"
+  prefix="https://github.com/yuanweize/ScreenOff/releases/tag/"
+  [[ "$resolved" == "$prefix"* ]] || { echo "No stable ScreenOff release available." >&2; exit 1; }
+  version="${resolved#"$prefix"}"
+fi
 [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid release version." >&2; exit 1; }
 [[ "$(uname -s)" == Darwin ]] || { echo "Use bootstrap.ps1 on Windows." >&2; exit 1; }
 arch="$(uname -m)"

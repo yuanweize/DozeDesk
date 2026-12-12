@@ -22,7 +22,7 @@ import (
 	qrcode "github.com/skip2/go-qrcode"
 )
 
-const version = "0.2.2"
+const version = "0.2.3"
 const defaultPort = 18745
 const label = "eu.hktse.screenoff"
 
@@ -298,56 +298,84 @@ func install(args []string, dir string) error {
 	if e := f.Parse(args); e != nil {
 		return e
 	}
-	r := bufio.NewReader(os.Stdin)
-	if *mode == "" {
-		fmt.Println("ScreenOff " + version + " · choose transport")
-		fmt.Println("  1  Local Wi-Fi / Ethernet (recommended)\n  2  Tailscale\n  3  Both")
-		switch ask(r, "Select [1]: ", "1") {
-		case "1", "lan":
-			*mode = "lan"
-		case "2", "tailscale":
-			*mode = "tailscale"
-		case "3", "both":
-			*mode = "both"
-		default:
-			return errors.New("invalid selection")
+	cfgPath := filepath.Join(dir, "config.json")
+	old, readErr := os.ReadFile(cfgPath)
+	if readErr != nil && !os.IsNotExist(readErr) {
+		return readErr
+	}
+	var portExplicit bool
+	f.Visit(func(flag *flag.Flag) {
+		if flag.Name == "port" {
+			portExplicit = true
 		}
-		if runtime.GOOS == "darwin" && !*personal && !*generic && !*noPair {
-			*personal = strings.EqualFold(ask(r, "Preconfigure address + dedicated key? Apple receives a copy for signing. [y/N]: ", "n"), "y")
+	})
+	reuse := readErr == nil && *mode == "" && *ip == "" && !portExplicit
+	var c Config
+	var e error
+	if reuse {
+		c, e = loadConfig(dir)
+		if e != nil {
+			return e
+		}
+		if !*personal && !*generic {
+			*noPair = true
+		}
+		fmt.Println("Existing configuration detected; preserving transport, address, port and key.")
+	} else {
+		r := bufio.NewReader(os.Stdin)
+		if *mode == "" {
+			fmt.Println("ScreenOff " + version + " · choose transport")
+			fmt.Println("  1  Local Wi-Fi / Ethernet (recommended)\n  2  Tailscale\n  3  Both")
+			switch ask(r, "Select [1]: ", "1") {
+			case "1", "lan":
+				*mode = "lan"
+			case "2", "tailscale":
+				*mode = "tailscale"
+			case "3", "both":
+				*mode = "both"
+			default:
+				return errors.New("invalid selection")
+			}
+			if runtime.GOOS == "darwin" && !*personal && !*generic && !*noPair {
+				*personal = strings.EqualFold(ask(r, "Preconfigure address + dedicated key? Apple receives a copy for signing. [y/N]: ", "n"), "y")
+			}
+		}
+		if *personal && *generic {
+			return errors.New("choose only one signing option")
+		}
+		if *port < 1024 || *port > 65535 {
+			return errors.New("port must be 1024–65535")
+		}
+		eps, pair, e := chooseEndpoints(*mode, *ip)
+		if e != nil {
+			return e
+		}
+		c = Config{Version: 1, Port: *port, Endpoints: eps, PairIP: pair}
+		if readErr == nil {
+			previous, e := loadConfig(dir)
+			if e != nil {
+				return e
+			}
+			c.Token = previous.Token
+		} else if !os.IsNotExist(readErr) {
+			return readErr
+		} else {
+			c.Token, e = randomHex(32)
+			if e != nil {
+				return e
+			}
 		}
 	}
 	if *personal && *generic {
 		return errors.New("choose only one signing option")
 	}
-	if *port < 1024 || *port > 65535 {
-		return errors.New("port must be 1024–65535")
-	}
-	eps, pair, e := chooseEndpoints(*mode, *ip)
-	if e != nil {
-		return e
-	}
-	c := Config{Version: 1, Port: *port, Endpoints: eps, PairIP: pair}
-	cfgPath := filepath.Join(dir, "config.json")
-	old, readErr := os.ReadFile(cfgPath)
-	if readErr == nil {
-		previous, e := loadConfig(dir)
-		if e != nil {
-			return e
-		}
-		c.Token = previous.Token
-	} else if !os.IsNotExist(readErr) {
-		return readErr
-	} else {
-		c.Token, e = randomHex(32)
-		if e != nil {
-			return e
-		}
-	}
 	if e = c.Validate(); e != nil {
 		return e
 	}
-	if e = writeJSON(cfgPath, c); e != nil {
-		return e
+	if !reuse {
+		if e = writeJSON(cfgPath, c); e != nil {
+			return e
+		}
 	}
 	restoreConfig := func() error {
 		if readErr == nil {

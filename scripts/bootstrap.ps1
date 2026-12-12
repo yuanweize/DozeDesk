@@ -1,7 +1,7 @@
-# Download a pinned release, verify SHA-256, then run its native installer.
+# Resolve the latest stable release once, verify SHA-256, then run its installer.
 [CmdletBinding()]
 param(
-    [ValidatePattern('^v[0-9]+\.[0-9]+\.[0-9]+$')][string]$Version = 'v0.2.2',
+    [ValidatePattern('^(?:v[0-9]+\.[0-9]+\.[0-9]+)?$')][string]$Version = '',
     [ValidateSet('','lan','tailscale','both')][string]$Mode = '',
     [string]$LanIP = '',
     [ValidateRange(1024,65535)][int]$Port = 18745,
@@ -18,6 +18,15 @@ switch ($cpu) {
     'AMD64' { $arch = 'amd64' }
     'ARM64' { $arch = 'arm64' }
     default { throw "Unsupported CPU: $cpu" }
+}
+if ($PSVersionTable.PSVersion.Major -lt 6) {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+}
+if (!$Version) {
+    if ($ArchiveDir) { throw '-ArchiveDir requires -Version.' }
+    $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/yuanweize/ScreenOff/releases/latest' -Headers @{ 'User-Agent' = 'ScreenOff-Installer'; Accept = 'application/vnd.github+json' }
+    $Version = [string]$release.tag_name
+    if ($release.draft -or $release.prerelease -or $Version -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'No valid stable ScreenOff release available.' }
 }
 $name = "ScreenOff-$Version-windows-$arch"
 $base = "https://github.com/yuanweize/ScreenOff/releases/download/$Version"
@@ -52,7 +61,8 @@ try {
     $actualVersion = & $cli version
     if ($LASTEXITCODE -ne 0 -or $actualVersion -ne $Version.Substring(1)) { throw 'Release/binary version mismatch.' }
     if ($VerifyOnly) { Write-Host "Verified release $Version ($arch); no installation performed."; return }
-    $installArgs = @('install','--port',"$Port")
+    $installArgs = @('install')
+    if ($PSBoundParameters.ContainsKey('Port')) { $installArgs += @('--port',"$Port") }
     if ($Mode) { $installArgs += @('--mode',$Mode) }
     if ($LanIP) { $installArgs += @('--lan-ip',$LanIP) }
     & $cli @installArgs

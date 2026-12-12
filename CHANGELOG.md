@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.3 — 2026-12-12
+
+- Permanent version-free installation URLs backed by GitHub latest regular release assets.
+- Resolve the release tag once, then verify the matching SHA-256 manifest and native executable.
+- Re-running the installer preserves existing connection settings and pairing by default.
+- Publish regular releases while retaining the documented physical hardware testing limitations.
+
 ## 0.2.2 — 2026-12-12
 
 - Organize source as cmd/screenoff plus internal/screenoff; maintain all existing protocols and socket activation behavior.

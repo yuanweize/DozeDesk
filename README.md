@@ -6,7 +6,7 @@
   <p><a href="#quick-start">Quick start</a> · <a href="docs/README.zh-CN.md">简体中文</a> · <a href="docs/SECURITY.md">Security</a> · <a href="#troubleshooting">Troubleshooting</a></p>
   <p>
     <a href="https://github.com/yuanweize/ScreenOff/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/yuanweize/ScreenOff/actions/workflows/ci.yml/badge.svg"></a>
-    <a href="https://github.com/yuanweize/ScreenOff/releases"><img alt="Release" src="https://img.shields.io/github/v/release/yuanweize/ScreenOff?include_prereleases&amp;sort=semver"></a>
+    <a href="https://github.com/yuanweize/ScreenOff/releases"><img alt="Release" src="https://img.shields.io/github/v/release/yuanweize/ScreenOff?sort=semver"></a>
     <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
     <img alt="Platforms" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-64748b">
     <img alt="Go module version" src="https://img.shields.io/github/go-mod/go-version/yuanweize/ScreenOff?logo=go">
@@ -16,7 +16,7 @@
 
 ScreenOff turns off a computer's displays without shutting down the computer. Scan a QR code from your computer, open the private pairing page, and import a native iPhone shortcut. No account, external relay, Docker, Python runtime, SSH or separate web server.
 
-> **Release status:** 0.2.x development preview. macOS Apple Silicon host, Apple signing, authenticated HTTP, signed file delivery and real launchd on-demand activation/idle exit have been exercised. Windows x64/ARM64 binaries cross-compile; Windows hosted-VM validation results are shown in the live CI workflow linked above. Physical Windows monitor sleep and generic iPhone import still require device testing.
+> **Release status:** Regular 0.x releases. macOS Apple Silicon host, Apple signing, authenticated HTTP, signed file delivery and real launchd on-demand activation/idle exit have been exercised. Windows x64/ARM64 binaries cross-compile; Windows hosted-VM validation results are shown in the live CI workflow linked above. Physical Windows monitor sleep and generic iPhone import still require device testing.
 
 ## Features
 
@@ -35,12 +35,12 @@ ScreenOff turns off a computer's displays without shutting down the computer. Sc
 Paste into Terminal (Apple Silicon or Intel):
 
 ```bash
-installer="$(curl -fsSL https://raw.githubusercontent.com/yuanweize/ScreenOff/v0.2.2/scripts/bootstrap.sh)" && bash -c "$installer"
+installer="$(curl -fsSL https://github.com/yuanweize/ScreenOff/releases/latest/download/bootstrap.sh)" && bash -c "$installer"
 ```
 
-[Inspect the installer](scripts/bootstrap.sh) · [Download manually](https://github.com/yuanweize/ScreenOff/releases/tag/v0.2.2)
+[Inspect the installer](scripts/bootstrap.sh) · [Download manually](https://github.com/yuanweize/ScreenOff/releases/latest)
 
-The installer automatically selects the native architecture, downloads the pinned release, verifies its SHA-256 checksum, extracts it into a temporary directory, runs interactive setup, and cleans up the temporary files. No Homebrew, Go, Python or administrator privileges needed.
+The installer automatically selects the native architecture, resolves the latest stable release once, downloads the matching archive, verifies its SHA-256 checksum, extracts it into a temporary directory, runs interactive setup, and cleans up the temporary files. No Homebrew, Go, Python or administrator privileges needed.
 
 The installer shows:
 1. Local Wi-Fi / Ethernet (default)
@@ -52,7 +52,7 @@ Select Local Wi-Fi for normal home use. If you choose personalized signing, Appl
 For unattended local installation with preconfigured signing (explicit opt-in):
 
 ```bash
-./screenoff install --mode lan --personalized
+~/.local/bin/screenoff install --mode lan --personalized
 ```
 
 ### Windows — one command
@@ -60,10 +60,10 @@ For unattended local installation with preconfigured signing (explicit opt-in):
 Paste into PowerShell (x64 or ARM64):
 
 ```powershell
-$p = Join-Path ([IO.Path]::GetTempPath()) ("screenoff-" + [guid]::NewGuid() + ".ps1"); Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/yuanweize/ScreenOff/v0.2.2/scripts/bootstrap.ps1 -OutFile $p -ErrorAction Stop; try { powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p } finally { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue }
+$p = Join-Path ([IO.Path]::GetTempPath()) ("screenoff-" + [guid]::NewGuid() + ".ps1"); Invoke-WebRequest -UseBasicParsing https://github.com/yuanweize/ScreenOff/releases/latest/download/bootstrap.ps1 -OutFile $p -ErrorAction Stop; try { powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p } finally { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue }
 ```
 
-[Inspect the installer](scripts/bootstrap.ps1) · [Download manually](https://github.com/yuanweize/ScreenOff/releases/tag/v0.2.2)
+[Inspect the installer](scripts/bootstrap.ps1) · [Download manually](https://github.com/yuanweize/ScreenOff/releases/latest)
 
 The bootstrap verifies the published SHA-256 before extraction and execution. The PowerShell execution policy override applies only to the child process; it does not change system policy. No global firewall changes are made. For manual installation, extract the ZIP and run `screenoff.exe install` in CMD or double-click `install.cmd`.
 
@@ -106,7 +106,7 @@ A browser cannot bypass Apple's import/permission confirmations. See [iPhone set
 
 macOS installs the CLI at `~/.local/bin/screenoff`. If that directory is not in PATH, use the full path. Windows installs the console CLI under `%APPDATA%\ScreenOff\bin\screenoff.exe`. No global PATH or shell policy is changed. On macOS, status/doctor triggers the worker; it exits automatically after the idle grace period. Socket registration requires the configured IP address to be present at login; reserve it in DHCP and re-run install if the address changes or launchd cannot bind it. Uninstall retains the executable so the CLI can be reused; remove the binaries manually if you no longer want them.
 
-The release is a preview, so GitHub’s stable-only `/releases/latest` URL is intentionally not used. All one-command links select an explicit release tag.
+Run the same one-command installer to update. Existing configuration (transport, address, port and key) is preserved by default, and no new pairing link is required. To reconfigure, explicitly run `screenoff install --mode lan` or another mode. Both bootstraps resolve the latest regular release once and then use its exact tag for all downloads; explicit `--version` (macOS) or `-Version` (Windows) remains available for manual rollback.
 
 The pairing link expires after 15 minutes. Run `screenoff pair` to replace it. The imported shortcut is not time-limited.
 
