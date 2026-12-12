@@ -1,4 +1,4 @@
-package main
+package screenoff
 
 import (
 	"encoding/json"
@@ -114,7 +114,7 @@ func TestPairing(t *testing.T) {
 		path string
 		want int
 	}{
-		{"/p/" + code, 200}, {"/p/" + code + "/icon.webp", 200}, {"/p/" + code + "/icon.png", 200}, {"/p/" + code + "/pair.js", 200}, {"/p/" + code + "/download/lan", 200}, {"/p/" + code + "/download/tailscale", 404}, {"/p/wrong", 404}, {"/p/" + code + "/download/../config.json", 404},
+		{"/p/" + code, 200}, {"/p/" + code + "/icon.svg", 200}, {"/p/" + code + "/icon.png", 404}, {"/p/" + code + "/pair.js", 200}, {"/p/" + code + "/pair.css", 200}, {"/p/" + code + "/download/lan", 200}, {"/p/" + code + "/download/tailscale", 404}, {"/p/wrong", 404}, {"/p/" + code + "/download/../config.json", 404},
 	} {
 		t.Run(tc.path, func(t *testing.T) {
 			w := req(t, h, "GET", tc.path, "", host, peer, "")
@@ -123,6 +123,12 @@ func TestPairing(t *testing.T) {
 			}
 			if tc.path == "/p/"+code && !strings.Contains(w.Body.String(), "ScreenOff") {
 				t.Fatal("page not rendered")
+			}
+			if tc.path == "/p/"+code+"/icon.svg" && w.Header().Get("Content-Type") != "image/svg+xml" {
+				t.Fatal("wrong SVG content type")
+			}
+			if tc.path == "/p/"+code+"/pair.css" && !strings.HasPrefix(w.Header().Get("Content-Type"), "text/css") {
+				t.Fatal("wrong CSS content type")
 			}
 			if tc.path == "/p/"+code+"/download/lan" && len(w.Body.Bytes()) < 1000 {
 				t.Fatal("shortcut too short")

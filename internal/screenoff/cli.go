@@ -1,4 +1,4 @@
-package main
+package screenoff
 
 import (
 	"bufio"
@@ -22,7 +22,7 @@ import (
 	qrcode "github.com/skip2/go-qrcode"
 )
 
-const version = "0.2.1"
+const version = "0.2.2"
 const defaultPort = 18745
 const label = "eu.hktse.screenoff"
 
@@ -479,7 +479,7 @@ func printQR(url string) {
 		fmt.Print(q.ToSmallString(false))
 	}
 }
-func main() {
+func Main() {
 	if e := run(); e != nil {
 		fmt.Fprintln(os.Stderr, "ScreenOff:", e)
 		os.Exit(1)

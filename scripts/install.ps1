@@ -13,9 +13,9 @@ else {
  if (!(Get-Command go -ErrorAction SilentlyContinue)) { throw 'Go 1.23+ is required for source builds. Alternatively use the release ZIP.' }
  New-Item -ItemType Directory -Force dist | Out-Null
  $env:CGO_ENABLED='0'
- & go build -trimpath -ldflags '-s -w' -o dist/screenoff.exe .
+ & go build -trimpath -ldflags '-s -w' -o dist/screenoff.exe ./cmd/screenoff
  if ($LASTEXITCODE -ne 0) { throw 'CLI build failed' }
- & go build -trimpath -ldflags '-s -w -H=windowsgui' -o dist/screenoff-agent.exe .
+ & go build -trimpath -ldflags '-s -w -H=windowsgui' -o dist/screenoff-agent.exe ./cmd/screenoff
  if ($LASTEXITCODE -ne 0) { throw 'Agent build failed' }
  $cli = (Resolve-Path .\dist\screenoff.exe).Path
 }

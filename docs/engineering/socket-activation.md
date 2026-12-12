@@ -58,7 +58,7 @@ Two distinct workers were observed. On idle the application has no process; laun
 ## Tests and verification boundaries
 
 - Go unit tests: request authorization, source subnet, Host/Origin checks, route/method restrictions, QR pairing expiry, shortcut structure, rate limit, idle connection tracking and inherited listener idle exit.
-- Actual macOS integration test: temporary separate launchd job on loopback; two launches and normal idle exits. Does not execute a display command. Opt-in with `SCREENOFF_LAUNCHD_CI=1 go test -run '^TestNativeLaunchdIntegration$' -v -count=1`.
+- Actual macOS integration test: temporary separate launchd job on loopback; two launches and normal idle exits. Does not execute a display command. Opt-in with `SCREENOFF_LAUNCHD_CI=1 go test ./internal/screenoff -run '^TestNativeLaunchdIntegration$' -v -count=1`.
 - Local production installation: real auth status and activation test; no user display interruption. The authenticated POST path is exercised with a mocked native sleep call. Actual iPhone display behavior still needs physical acceptance.
 - Windows workflow: actual Windows hosted VM can resolve the native Win32 API, build console/hidden agent, install HKCU autostart, check authenticated LAN endpoint, reject unauthorized sleep and uninstall. Does not broadcast a monitor power message to a CI host. Workflow configured, not run without an authorized GitHub remote.
 - Cross-build and Go vet/race checks do not prove physical monitor behavior. No virtual runner can establish real external monitor power or driver compatibility.

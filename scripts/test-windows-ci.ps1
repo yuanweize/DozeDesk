@@ -15,9 +15,9 @@ $cli = Join-Path $root 'screenoff.exe'
 $agent = Join-Path $root 'screenoff-agent.exe'
 $installed = $false
 try {
-    & go build -trimpath -ldflags '-s -w' -o $cli .
+    & go build -trimpath -ldflags '-s -w' -o $cli ./cmd/screenoff
     if ($LASTEXITCODE -ne 0) { throw 'Windows CLI build failed' }
-    & go build -trimpath -ldflags '-s -w -H=windowsgui' -o $agent .
+    & go build -trimpath -ldflags '-s -w -H=windowsgui' -o $agent ./cmd/screenoff
     if ($LASTEXITCODE -ne 0) { throw 'Windows agent build failed' }
     & $cli install --mode lan --no-pair --port 18745
     if ($LASTEXITCODE -ne 0) { throw 'Windows install or health check failed' }

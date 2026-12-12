@@ -18,7 +18,7 @@ Apple's signing and import confirmations are intentional platform requirements:
 
 ## Home Screen artwork
 
-Download the PNG from the pairing page or save the artwork to Photos/Files. In the shortcut's menu select Add to Home Screen, tap the icon preview, and choose the photo/file. The .shortcut file itself uses the standard Apple shortcut icon; the custom picture is not silently installed into the system launcher.
+The single canonical artwork is SVG. For iOS Home Screen photo selection, tap Save Home Screen image to export a PNG from that SVG locally in the browser, then save it to Photos/Files. No separately designed raster icon is stored. In the shortcut's menu select Add to Home Screen, tap the icon preview, and choose the photo/file. The .shortcut file itself uses the standard Apple shortcut icon; the custom picture is not silently installed into the system launcher.
 
 ## Test checklist
 

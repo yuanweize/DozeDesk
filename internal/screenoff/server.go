@@ -1,4 +1,4 @@
-package main
+package screenoff
 
 import (
 	"context"
@@ -45,7 +45,7 @@ func securityHeaders(w http.ResponseWriter) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("X-Frame-Options", "DENY")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
 }
 func (a *agent) handler(ep Endpoint) http.Handler {
 	_, cidr, _ := net.ParseCIDR(ep.CIDR)
@@ -150,17 +150,23 @@ func (a *agent) pairHandler(w http.ResponseWriter, r *http.Request) {
 		_ = t.Execute(w, v)
 		return
 	}
-	if len(parts) == 3 && (parts[2] == "icon.webp" || parts[2] == "icon.png") {
-		b, e := assets.ReadFile("assets/" + parts[2])
+	if len(parts) == 3 && parts[2] == "icon.svg" {
+		b, e := assets.ReadFile("assets/icon.svg")
 		if e != nil {
 			http.NotFound(w, r)
 			return
 		}
-		if parts[2] == "icon.png" {
-			w.Header().Set("Content-Type", "image/png")
-		} else {
-			w.Header().Set("Content-Type", "image/webp")
+		w.Header().Set("Content-Type", "image/svg+xml")
+		_, _ = w.Write(b)
+		return
+	}
+	if len(parts) == 3 && parts[2] == "pair.css" {
+		b, e := assets.ReadFile("assets/pair.css")
+		if e != nil {
+			http.NotFound(w, r)
+			return
 		}
+		w.Header().Set("Content-Type", "text/css; charset=utf-8")
 		_, _ = w.Write(b)
 		return
 	}

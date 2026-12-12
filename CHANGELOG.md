@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2 — 2026-12-12
+
+- Organize source as cmd/screenoff plus internal/screenoff; maintain all existing protocols and socket activation behavior.
+- Replace raster branding with a minimal, canonical SVG and optional on-device Home Screen image export.
+- Add pinned-release, checksum-verified one-command installers for macOS and Windows.
+- Clarify preview release links and Go version badges; test minimum module Go version.
+
 ## 0.2.1 — 2026-12-12
 
 - Public repository launch, live CI/release badges, security policy, issue/PR templates, and release validation.

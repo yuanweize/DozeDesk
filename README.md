@@ -1,15 +1,15 @@
 <div align="center">
-  <img src="assets/icon.png" width="112" alt="ScreenOff icon">
+  <img src="internal/screenoff/assets/icon.svg" width="112" alt="ScreenOff icon">
   <h1>ScreenOff</h1>
   <p><b>Your display. One tap. Nothing else sleeps.</b></p>
   <p>Local-first, lightweight display sleep from iPhone Shortcuts.</p>
   <p><a href="#quick-start">Quick start</a> · <a href="docs/README.zh-CN.md">简体中文</a> · <a href="docs/SECURITY.md">Security</a> · <a href="#troubleshooting">Troubleshooting</a></p>
   <p>
     <a href="https://github.com/yuanweize/ScreenOff/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/yuanweize/ScreenOff/actions/workflows/ci.yml/badge.svg"></a>
-    <a href="https://github.com/yuanweize/ScreenOff/releases"><img alt="Release" src="https://img.shields.io/github/v/release/yuanweize/ScreenOff?include_prereleases"></a>
+    <a href="https://github.com/yuanweize/ScreenOff/releases"><img alt="Release" src="https://img.shields.io/github/v/release/yuanweize/ScreenOff?include_prereleases&amp;sort=semver"></a>
     <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
     <img alt="Platforms" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-64748b">
-    <img alt="Go" src="https://img.shields.io/badge/Go-1.23%2B-00ADD8?logo=go">
+    <img alt="Go module version" src="https://img.shields.io/github/go-mod/go-version/yuanweize/ScreenOff?logo=go">
   </p>
   <p><a href="https://github.com/yuanweize/ScreenOff/releases">Download</a> · <a href="https://github.com/yuanweize/ScreenOff/issues">Report an issue</a> · <a href="docs/engineering/socket-activation.md">Engineering evidence</a></p>
 </div>
@@ -30,19 +30,17 @@ ScreenOff turns off a computer's displays without shutting down the computer. Sc
 
 ## Quick start
 
-### macOS (Apple Silicon or Intel)
+### macOS — one command
 
-Download the matching ZIP from [GitHub Releases](https://github.com/yuanweize/ScreenOff/releases), verify SHA256SUMS.txt if desired, extract, and run from the extracted directory:
-
-```bash
-./screenoff install
-```
-
-From a source checkout, run:
+Paste into Terminal (Apple Silicon or Intel):
 
 ```bash
-./scripts/install.sh
+installer="$(curl -fsSL https://raw.githubusercontent.com/yuanweize/ScreenOff/v0.2.2/scripts/bootstrap.sh)" && bash -c "$installer"
 ```
+
+[Inspect the installer](scripts/bootstrap.sh) · [Download manually](https://github.com/yuanweize/ScreenOff/releases/tag/v0.2.2)
+
+The installer automatically selects the native architecture, downloads the pinned release, verifies its SHA-256 checksum, extracts it into a temporary directory, runs interactive setup, and cleans up the temporary files. No Homebrew, Go, Python or administrator privileges needed.
 
 The installer shows:
 1. Local Wi-Fi / Ethernet (default)
@@ -57,15 +55,17 @@ For unattended local installation with preconfigured signing (explicit opt-in):
 ./screenoff install --mode lan --personalized
 ```
 
-### Windows (x64 or ARM64)
+### Windows — one command
 
-Extract the matching release ZIP (keep both executables together), then use CMD or PowerShell:
+Paste into PowerShell (x64 or ARM64):
 
 ```powershell
-.\screenoff.exe install
+$p = Join-Path ([IO.Path]::GetTempPath()) ("screenoff-" + [guid]::NewGuid() + ".ps1"); Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/yuanweize/ScreenOff/v0.2.2/scripts/bootstrap.ps1 -OutFile $p -ErrorAction Stop; try { powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p } finally { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue }
 ```
 
-Or run the supplied `install.cmd`. From source, run `scripts\install.ps1` in PowerShell with Go installed. The CLI launches a hidden, native GUI-subsystem agent in the interactive desktop and registers per-user autostart.
+[Inspect the installer](scripts/bootstrap.ps1) · [Download manually](https://github.com/yuanweize/ScreenOff/releases/tag/v0.2.2)
+
+The bootstrap verifies the published SHA-256 before extraction and execution. The PowerShell execution policy override applies only to the child process; it does not change system policy. No global firewall changes are made. For manual installation, extract the ZIP and run `screenoff.exe install` in CMD or double-click `install.cmd`.
 
 If Windows Firewall asks, allow only the relevant trusted network. An elevated PowerShell can optionally run:
 
@@ -84,7 +84,7 @@ This creates a program- and port-specific rule scoped to Private networks and Lo
 3. Tap **Add to Shortcuts**. If Safari downloads the file, open it in Files and confirm **Add Shortcut** in the Shortcuts app.
 4. For a generic template, paste the complete API URL and Authorization value shown on the pairing page. A personalized shortcut already has both.
 5. On first run, grant local-network/network-request permission if iOS asks.
-6. In Shortcuts, choose **Add to Home Screen**. Optionally select the supplied PNG artwork for your icon.
+6. In Shortcuts, choose **Add to Home Screen**. Optionally use the pairing page to export the vector icon as a Home Screen image.
 
 A browser cannot bypass Apple's import/permission confirmations. See [iPhone setup](docs/IOS.md).
 
@@ -105,6 +105,8 @@ A browser cannot bypass Apple's import/permission confirmations. See [iPhone set
 | `screenoff version` | Version |
 
 macOS installs the CLI at `~/.local/bin/screenoff`. If that directory is not in PATH, use the full path. Windows installs the console CLI under `%APPDATA%\ScreenOff\bin\screenoff.exe`. No global PATH or shell policy is changed. On macOS, status/doctor triggers the worker; it exits automatically after the idle grace period. Socket registration requires the configured IP address to be present at login; reserve it in DHCP and re-run install if the address changes or launchd cannot bind it. Uninstall retains the executable so the CLI can be reused; remove the binaries manually if you no longer want them.
+
+The release is a preview, so GitHub’s stable-only `/releases/latest` URL is intentionally not used. All one-command links select an explicit release tag.
 
 The pairing link expires after 15 minutes. Run `screenoff pair` to replace it. The imported shortcut is not time-limited.
 
@@ -166,16 +168,31 @@ Designed for a trusted home or office LAN or a private Tailscale network. On mac
 
 ScreenOff never changes system sleep timers, prevents sleep, or guarantees video/audio continuation. Your existing power settings still apply.
 
+## Source layout
+
+```text
+cmd/screenoff/         CLI entrypoint
+internal/screenoff/    Application, native OS adapters and tests
+  assets/              Embedded SVG, pairing UI and signed templates
+scripts/               Bootstrap, source install, CI and release packaging
+docs/                  Usage, architecture, security and measured evidence
+.github/               CI, release automation and contribution templates
+```
+
+A single module with a small public entrypoint and internal implementation avoids unnecessary package fragmentation.
+
 ## Build and test
 
-Go 1.26 recommended (minimum source compatibility 1.23). Three pinned Go build dependencies, including a Darwin FFI bridge for the public launch_activate_socket API; no third-party runtime process.
+Go module minimum: 1.23. CI uses Go 1.26 on all platforms and also checks the minimum Go version on Linux. Three pinned Go build dependencies, including a Darwin FFI bridge for the public launch_activate_socket API; no third-party runtime process.
 
 ```bash
 go mod download
 go test ./...
 go vet ./...
-CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" .
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o screenoff ./cmd/screenoff
 ```
+
+From the repository root, `./scripts/install.sh` (macOS) or `scripts/install.ps1` (Windows) builds from source and installs.
 
 Build release packages for macOS arm64/amd64 and Windows amd64/arm64 on a machine with Go and ZIP support:
 
@@ -186,7 +203,7 @@ Build release packages for macOS arm64/amd64 and Windows amd64/arm64 on a machin
 Regenerate **credential-free** signed templates on macOS only:
 
 ```bash
-go run . build-templates
+go run ./cmd/screenoff build-templates
 go test ./...
 ```
 

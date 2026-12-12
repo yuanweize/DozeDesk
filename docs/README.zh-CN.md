@@ -2,6 +2,22 @@
 
 默认局域网直连，一次安装，iPhone 主屏幕一键请求显示器休眠，电脑继续按原本的电源设置运行。
 
+## 一键安装（v0.2.2）
+
+macOS Terminal：
+
+```bash
+installer="$(curl -fsSL https://raw.githubusercontent.com/yuanweize/ScreenOff/v0.2.2/scripts/bootstrap.sh)" && bash -c "$installer"
+```
+
+Windows PowerShell：
+
+```powershell
+$p = Join-Path ([IO.Path]::GetTempPath()) ("screenoff-" + [guid]::NewGuid() + ".ps1"); Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/yuanweize/ScreenOff/v0.2.2/scripts/bootstrap.ps1 -OutFile $p -ErrorAction Stop; try { powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p } finally { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue }
+```
+
+自动识别架构、下载、SHA-256 校验、解压、交互式安装并清理临时文件。不需要安装 Go。当前为预览版，使用明确版本链接而非 GitHub 的稳定版 latest 路径。[手动下载](https://github.com/yuanweize/ScreenOff/releases/tag/v0.2.2)。
+
 ## 安装
 
 macOS 下载对应架构发行包解压后在 Terminal 中运行：
@@ -19,7 +35,7 @@ Windows 下载对应架构 ZIP，解压后在 CMD 中运行 `screenoff.exe insta
 1. iPhone 与电脑连接同一可信 Wi-Fi，扫描 CLI 二维码。
 2. 打开私有配对网页，点击 Add to Shortcuts。
 3. 若 Safari 下载文件，在“文件”中打开并确认添加。iOS 首次运行可能要求网络权限。
-4. 将快捷指令添加到主屏幕；可从配对网页获取自定义 PNG 图标。
+4. 将快捷指令添加到主屏幕；可从配对网页下载 SVG 或按需导出同款主屏幕图片。
 
 LAN 版本不调用 Tailscale；Tailscale 版本尽量恢复执行前的连接状态（请求发生错误时，iOS 可能提前退出，无法保证自动断开）。
 

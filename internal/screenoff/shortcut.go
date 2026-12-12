@@ -1,4 +1,4 @@
-package main
+package screenoff
 
 import (
 	"context"
@@ -113,7 +113,7 @@ func signShortcut(w M, dest string) error {
 }
 func buildTemplates() error {
 	for _, mode := range []string{"lan", "tailscale"} {
-		p := filepath.Join("assets", "templates", mode+".shortcut")
+		p := filepath.Join("internal", "screenoff", "assets", "templates", mode+".shortcut")
 		if e := signShortcut(workflow(mode, "", "", true), p); e != nil {
 			return e
 		}
