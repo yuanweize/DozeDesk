@@ -1,0 +1,32 @@
+{
+  "date_local": "2026-12-12 07:27 +0100",
+  "hardware": "Mac mini M4",
+  "os": "macOS 27.0.1",
+  "method": "ps RSS and CPU snapshots; vmmap -summary Physical footprint; file size ls/wc",
+  "python": {
+    "source_kib_approx": 2.0,
+    "source_lines": 59,
+    "resident_processes": 1,
+    "rss_kib": 2560,
+    "footprint_mib_reported": 13.7,
+    "peak_footprint_mib_reported": 16.8,
+    "cpu_percent": 0.0,
+    "cpu_seconds": 4.17,
+    "elapsed": "06:23:23"
+  },
+  "go_resident": {
+    "file_mib_approx": 8.7,
+    "resident_processes": 1,
+    "rss_kib": 4688,
+    "footprint_kib": 5937,
+    "peak_footprint_kib": 5953,
+    "cpu_percent": 0.0,
+    "cpu_seconds": 0.06,
+    "elapsed": "05:31:17"
+  },
+  "caveats": [
+    "Unequal uptime/request counts. Not controlled language benchmark.",
+    "Python source excludes already installed interpreter and libraries.",
+    "Physical footprint and RSS are different accounting metrics."
+  ]
+}

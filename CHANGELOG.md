@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 — 2026-12-12
+
+- macOS launchd socket activation via the public launch_activate_socket API; 20-second idle exit.
+- Preserve the existing URL and API key on update. Wait for old socket release; restore config, binary and LaunchAgent when registration or health checks fail.
+- Test real native activation with a disposable launchd job and add a Windows hosted-VM lifecycle smoke workflow.
+- Add actual resource/latency charts, raw evidence, limitations and migration documentation.
+- Windows retains its lightweight single-agent design; no physical Windows monitor acceptance claimed.
+
 ## 0.1.0 — 2026-12-12
 
 - Initial native Go agent and CLI.

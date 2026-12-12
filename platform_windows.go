@@ -31,7 +31,7 @@ func stopWindowsAgent(path string) error {
 	}
 	return nil
 }
-func installAutostart(dir string) error {
+func installAutostart(dir string, _ func() error) error {
 	self, e := os.Executable()
 	if e != nil {
 		return e

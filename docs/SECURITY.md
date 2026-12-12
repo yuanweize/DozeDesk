@@ -22,6 +22,10 @@ If the key is exposed, stop the agent with `screenoff uninstall --purge`, then i
 
 Report security issues privately to the maintainer; never paste real keys, local pairing links, or personalized shortcuts in public issue trackers. Redact network details if sensitive.
 
+## Socket activation (macOS)
+
+launchd retains the exact configured private IPv4 listeners even after the worker exits. The worker validates the inherited listener addresses, remote subnet, Host, Origin and authentication before any operation. A connection can activate a worker even if it is later rejected; private network only. Fixed address availability remains required at registration/login.
+
 ## Known limitations
 
 No end-to-end TLS on LAN, no physical monitor state sensing, no guarantee of VPN cleanup if iOS stops an action on error, and fixed private IP per configuration (DHCP reservation recommended). Initial v0.1.0 Windows runtime and generic iOS import are not yet verified on physical devices.

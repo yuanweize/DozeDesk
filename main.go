@@ -22,7 +22,7 @@ import (
 	qrcode "github.com/skip2/go-qrcode"
 )
 
-const version = "0.1.0"
+const version = "0.2.0"
 const defaultPort = 18745
 const label = "eu.hktse.screenoff"
 
@@ -349,11 +349,18 @@ func install(args []string, dir string) error {
 	if e = writeJSON(cfgPath, c); e != nil {
 		return e
 	}
-	if e = installAutostart(dir); e != nil {
+	restoreConfig := func() error {
 		if readErr == nil {
-			_ = writeAtomic(cfgPath, old, 0600)
-		} else {
-			_ = os.Remove(cfgPath)
+			return writeAtomic(cfgPath, old, 0600)
+		}
+		if err := os.Remove(cfgPath); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		return nil
+	}
+	if e = installAutostart(dir, restoreConfig); e != nil {
+		if rollbackErr := restoreConfig(); rollbackErr != nil {
+			return errors.Join(fmt.Errorf("autostart setup: %w", e), fmt.Errorf("restore config: %w", rollbackErr))
 		}
 		return fmt.Errorf("autostart setup: %w", e)
 	}
@@ -408,6 +415,12 @@ func run() error {
 	switch os.Args[1] {
 	case "install":
 		return install(os.Args[2:], dir)
+	case "serve-activated":
+		c, e := loadConfig(dir)
+		if e != nil {
+			return e
+		}
+		return serveActivated(dir, c)
 	case "serve":
 		c, e := loadConfig(dir)
 		if e != nil {

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="340" viewBox="0 0 900 340">
+<rect width="900" height="340" rx="18" fill="#ffffff"/>
+<rect x="1" y="1" width="898" height="338" rx="18" fill="none" stroke="#dce4ec"/>
+<g font-family="system-ui, -apple-system, sans-serif" fill="#142436">
+<text x="30" y="38" font-size="24" font-weight="700">Process physical footprint</text>
+<text x="30" y="64" font-size="13" fill="#5b6d80">Apple M4 · observed macOS vmmap values</text>
+<text x="30" y="110" font-size="14" font-weight="500">Python resident</text>
+<rect x="350" y="93" width="440" height="22" rx="5" fill="#eaf0f5"/>
+<rect x="350" y="93" width="401.87" height="22" rx="5" fill="#8494a9"/>
+<text x="802" y="110" font-size="14" font-weight="600">13.70 MiB</text>
+<text x="30" y="157" font-size="14" font-weight="500">Go resident 0.1.0</text>
+<rect x="350" y="140" width="440" height="22" rx="5" fill="#eaf0f5"/>
+<rect x="350" y="140" width="170.07" height="22" rx="5" fill="#537da4"/>
+<text x="802" y="157" font-size="14" font-weight="600">5.80 MiB</text>
+<text x="30" y="204" font-size="14" font-weight="500">Go on demand (peak observed)</text>
+<rect x="350" y="187" width="440" height="22" rx="5" fill="#eaf0f5"/>
+<rect x="350" y="187" width="171.90" height="22" rx="5" fill="#148b83"/>
+<text x="802" y="204" font-size="14" font-weight="600">5.86 MiB</text>
+<text x="30" y="251" font-size="14" font-weight="500">Go on demand (idle)</text>
+<rect x="350" y="234" width="440" height="22" rx="5" fill="#eaf0f5"/>
+<rect x="350" y="234" width="2.00" height="22" rx="5" fill="#148b83"/>
+<text x="802" y="251" font-size="14" font-weight="600">0.00 MiB</text>
+<text x="30" y="318" font-size="12" fill="#5b6d80">Idle: no application worker. launchd and kernel socket overhead are excluded.</text>
+</g></svg>

@@ -36,3 +36,7 @@ macOS CLI 默认位置：`~/.local/bin/screenoff`。Windows：`%APPDATA%\ScreenO
 ## 已验证范围
 
 Mac Apple Silicon 本机已安装、启动并通过 LAN HTTP 健康检查、签名文件下载和鉴权测试；Windows x64/ARM64 编译通过，尚未完成 Windows 实机和新快捷指令的 iPhone 端到端验收。首次发布不宣称全面兼容。
+
+## v0.2.0：macOS 按需启动
+
+launchd 持有已配置的私有 TCP 套接字；有请求时启动 ScreenOff，最后一个连接关闭且空闲 20 秒后正常退出。Windows 仍使用单个常驻 Agent。现有 LAN API 地址、端口和密钥不变。实测数据和技术决策见 [工程报告](engineering/socket-activation.md)。若登录时 IP 未配置、IP 改变或绑定失败，需要重新安装/配对；建议路由器保留 DHCP 地址。

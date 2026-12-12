@@ -1,0 +1,80 @@
+{
+  "date_local": "2026-12-12 07:47:48 +0100",
+  "hardware": "Apple M4 Mac mini",
+  "os": "27.0.1",
+  "version": "0.2.0",
+  "idle_timeout_seconds": 20,
+  "method": "real launchctl job + authenticated GET /status; no display action",
+  "cycles": [
+    {
+      "cycle": 1,
+      "cold_request_ms": 42.53,
+      "running": {
+        "state": "running",
+        "pid": 46282,
+        "runs": 2,
+        "last_exit_code": "0"
+      },
+      "memory": {
+        "Physical footprint": "5937K",
+        "Physical footprint (peak)": "5937K"
+      },
+      "concurrent_request_ms": [
+        2.13,
+        1.64,
+        1.4,
+        1.11,
+        1.28,
+        1.11,
+        0.9,
+        0.9
+      ],
+      "idle": {
+        "state": "not running",
+        "pid": null,
+        "runs": 2,
+        "last_exit_code": "0",
+        "observed_wait_seconds": 20.709
+      }
+    },
+    {
+      "cycle": 2,
+      "cold_request_ms": 37.19,
+      "running": {
+        "state": "running",
+        "pid": 46481,
+        "runs": 3,
+        "last_exit_code": "0"
+      },
+      "memory": {
+        "Physical footprint": "6001K",
+        "Physical footprint (peak)": "6001K"
+      },
+      "concurrent_request_ms": [
+        1.61,
+        1.81,
+        1.48,
+        1.31,
+        1.39,
+        1.37,
+        1.25,
+        1.16
+      ],
+      "idle": {
+        "state": "not running",
+        "pid": null,
+        "runs": 3,
+        "last_exit_code": "0",
+        "observed_wait_seconds": 20.714
+      }
+    }
+  ],
+  "initial_idle": {
+    "state": "not running",
+    "pid": null,
+    "runs": 1,
+    "last_exit_code": "0",
+    "observed_wait_seconds": 0.004
+  },
+  "passed": true
+}

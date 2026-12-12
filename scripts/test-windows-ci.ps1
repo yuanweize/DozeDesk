@@ -1,0 +1,47 @@
+# Integration smoke test for disposable GitHub-hosted Windows VMs only.
+# No display sleep, firewall changes, privileges, or real user data.
+$ErrorActionPreference = 'Stop'
+if ($env:GITHUB_ACTIONS -ne 'true') { throw 'Run this script only on a disposable GitHub Actions runner.' }
+$runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+if ((Get-ItemProperty -Path $runKey -Name ScreenOff -ErrorAction SilentlyContinue)) {
+    throw 'Existing ScreenOff autostart detected; refuse to overwrite.'
+}
+$root = Join-Path $env:RUNNER_TEMP ("screenoff-ci-" + [guid]::NewGuid().ToString('N'))
+$oldAppData = $env:APPDATA
+New-Item -ItemType Directory -Force $root | Out-Null
+$env:APPDATA = Join-Path $root 'AppData'
+New-Item -ItemType Directory -Force $env:APPDATA | Out-Null
+$cli = Join-Path $root 'screenoff.exe'
+$agent = Join-Path $root 'screenoff-agent.exe'
+$installed = $false
+try {
+    & go build -trimpath -ldflags '-s -w' -o $cli .
+    if ($LASTEXITCODE -ne 0) { throw 'Windows CLI build failed' }
+    & go build -trimpath -ldflags '-s -w -H=windowsgui' -o $agent .
+    if ($LASTEXITCODE -ne 0) { throw 'Windows agent build failed' }
+    & $cli install --mode lan --no-pair --port 18745
+    if ($LASTEXITCODE -ne 0) { throw 'Windows install or health check failed' }
+    $installed = $true
+    $registered = (Get-ItemProperty -Path $runKey -Name ScreenOff).ScreenOff
+    if (-not $registered.Contains($env:APPDATA)) { throw 'Unexpected autostart command' }
+    $cfg = Get-Content -Raw (Join-Path $env:APPDATA 'ScreenOff\config.json') | ConvertFrom-Json
+    $url = 'http://' + $cfg.endpoints[0].ip + ':' + $cfg.port
+    $headers = @{ Authorization = 'Bearer ' + $cfg.token }
+    $status = Invoke-RestMethod -Uri "$url/status" -Headers $headers -TimeoutSec 5 -NoProxy
+    if (-not $status.ok -or $status.service -ne 'screenoff') { throw 'Invalid authenticated response' }
+    $denied = Invoke-WebRequest -Method POST -Uri "$url/sleep" -TimeoutSec 5 -NoProxy -SkipHttpErrorCheck
+    if ($denied.StatusCode -ne 401) { throw 'Unauthenticated sleep request was not rejected' }
+    $process = Get-CimInstance Win32_Process -Filter "Name='screenoff-agent.exe'" | Where-Object { $_.ExecutablePath -eq (Join-Path $env:APPDATA 'ScreenOff\bin\screenoff-agent.exe') }
+    if (@($process).Count -ne 1) { throw 'Expected exactly one installed agent' }
+    & $cli uninstall --purge
+    if ($LASTEXITCODE -ne 0) { throw 'Uninstall failed' }
+    $installed = $false
+    if (Get-ItemProperty -Path $runKey -Name ScreenOff -ErrorAction SilentlyContinue) { throw 'Autostart still present' }
+    if (Test-Path (Join-Path $env:APPDATA 'ScreenOff\config.json')) { throw 'Configuration retained after purge' }
+    Write-Output 'PASS: Windows native binaries, actual user autostart, agent process, LAN health, authentication, uninstall. Physical monitor behavior not exercised.'
+} finally {
+    # Even on install failure, only clean resources in this disposable runner.
+    if (Test-Path $cli) { & $cli uninstall --purge }
+    $env:APPDATA = $oldAppData
+    Remove-Item -Recurse -Force $root -ErrorAction SilentlyContinue
+}

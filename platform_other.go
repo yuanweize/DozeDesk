@@ -4,6 +4,6 @@ package main
 
 import "errors"
 
-func sleepDisplay() error             { return errors.New("unsupported OS") }
-func installAutostart(string) error   { return errors.New("unsupported OS") }
-func uninstallAutostart(string) error { return errors.New("unsupported OS") }
+func sleepDisplay() error                         { return errors.New("unsupported OS") }
+func installAutostart(string, func() error) error { return errors.New("unsupported OS") }
+func uninstallAutostart(string) error             { return errors.New("unsupported OS") }

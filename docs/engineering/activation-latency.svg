@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="340" viewBox="0 0 900 340">
+<rect width="900" height="340" rx="18" fill="#ffffff"/>
+<rect x="1" y="1" width="898" height="338" rx="18" fill="none" stroke="#dce4ec"/>
+<g font-family="system-ui, -apple-system, sans-serif" fill="#142436">
+<text x="30" y="38" font-size="24" font-weight="700">HTTP health request latency</text>
+<text x="30" y="64" font-size="13" fill="#5b6d80">Real launchd activation, same-host private IPv4 request</text>
+<text x="30" y="110" font-size="14" font-weight="500">Cycle 1 cold activation</text>
+<rect x="350" y="93" width="440" height="22" rx="5" fill="#eaf0f5"/>
+<rect x="350" y="93" width="415.85" height="22" rx="5" fill="#148b83"/>
+<text x="802" y="110" font-size="14" font-weight="600">42.53 ms</text>
+<text x="30" y="157" font-size="14" font-weight="500">Cycle 2 cold activation</text>
+<rect x="350" y="140" width="440" height="22" rx="5" fill="#eaf0f5"/>
+<rect x="350" y="140" width="363.64" height="22" rx="5" fill="#148b83"/>
+<text x="802" y="157" font-size="14" font-weight="600">37.19 ms</text>
+<text x="30" y="204" font-size="14" font-weight="500">Cycle 1 warm maximum</text>
+<rect x="350" y="187" width="440" height="22" rx="5" fill="#eaf0f5"/>
+<rect x="350" y="187" width="20.83" height="22" rx="5" fill="#8494a9"/>
+<text x="802" y="204" font-size="14" font-weight="600">2.13 ms</text>
+<text x="30" y="251" font-size="14" font-weight="500">Cycle 2 warm maximum</text>
+<rect x="350" y="234" width="440" height="22" rx="5" fill="#eaf0f5"/>
+<rect x="350" y="234" width="17.70" height="22" rx="5" fill="#8494a9"/>
+<text x="802" y="251" font-size="14" font-weight="600">1.81 ms</text>
+<text x="30" y="318" font-size="12" fill="#5b6d80">Two cold-start observations, eight concurrent requests each; not an iPhone WAN benchmark.</text>
+</g></svg>

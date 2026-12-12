@@ -9,16 +9,16 @@
 
 ScreenOff turns off a computer's displays without shutting down the computer. Scan a QR code from your computer, open the private pairing page, and import a native iPhone shortcut. No account, external relay, Docker, Python runtime, SSH or separate web server.
 
-> **Release status:** 0.1.0 development preview. macOS Apple Silicon host, Apple signing, authenticated HTTP, file delivery and unit tests have been exercised. Windows x64/ARM64 binaries cross-compile; physical Windows monitor sleep and generic iPhone import still require device testing.
+> **Release status:** 0.2.0 development preview. macOS Apple Silicon host, Apple signing, authenticated HTTP, signed file delivery and real launchd on-demand activation/idle exit have been exercised. Windows x64/ARM64 binaries cross-compile; the Windows hosted-VM smoke workflow is configured but not yet run. Physical Windows monitor sleep and generic iPhone import still require device testing.
 
 ## Features
 
 - **LAN first.** Automatically selects a private IPv4 interface using the OS route. Tailscale is optional; choose LAN, Tailscale or both during installation.
-- **One native agent.** The same Go binary serves the tiny pairing UI and two fixed API endpoints. No runtime third-party services. Windows packages include a console CLI and a GUI-subsystem agent; only the agent stays running.
+- **One native agent.** The same Go binary serves the tiny pairing UI and two fixed API endpoints. On macOS, launchd owns the sockets; a worker starts on demand and exits after 20 seconds without active connections. No runtime third-party services. Windows packages include a console CLI and a GUI-subsystem agent; only the agent stays running.
 - **Private pairing.** Terminal QR code, random expiring pairing link, signed .shortcut downloads, responsive local page and custom icon.
 - **Zero manual address/key entry on macOS** when you opt into personalized Apple signing. Windows uses a signed, credential-free template and asks for the URL and Authorization value once on import.
 - **Native display control.** macOS uses `pmset displaysleepnow`; Windows posts `WM_SYSCOMMAND / SC_MONITORPOWER` in the logged-in user session.
-- **Autostart.** macOS LaunchAgent, Windows per-user HKCU Run entry. No administrator account required for the agent.
+- **Autostart.** macOS socket-activated LaunchAgent (no idle worker), Windows per-user HKCU Run entry. No administrator account required for the agent.
 - **Scoped API.** Random 256-bit bearer key, POST-only display action, exact Host/origin validation, same-subnet restriction, request timeouts, rate limiting, no arbitrary shell command endpoint.
 
 ## Quick start
@@ -97,20 +97,27 @@ A browser cannot bypass Apple's import/permission confirmations. See [iPhone set
 | `screenoff uninstall --purge` | Also remove settings and keys; retain CLI executable |
 | `screenoff version` | Version |
 
-macOS installs the CLI at `~/.local/bin/screenoff`. If that directory is not in PATH, use the full path. Windows installs the console CLI under `%APPDATA%\ScreenOff\bin\screenoff.exe`. No global PATH or shell policy is changed. Uninstall retains the executable so the CLI can be reused; remove the binaries manually if you no longer want them.
+macOS installs the CLI at `~/.local/bin/screenoff`. If that directory is not in PATH, use the full path. Windows installs the console CLI under `%APPDATA%\ScreenOff\bin\screenoff.exe`. No global PATH or shell policy is changed. On macOS, status/doctor triggers the worker; it exits automatically after the idle grace period. Socket registration requires the configured IP address to be present at login; reserve it in DHCP and re-run install if the address changes or launchd cannot bind it. Uninstall retains the executable so the CLI can be reused; remove the binaries manually if you no longer want them.
 
 The pairing link expires after 15 minutes. Run `screenoff pair` to replace it. The imported shortcut is not time-limited.
+
+## Engineering evidence
+
+- [Architecture decision, measured resource use, and activation validation](docs/engineering/socket-activation.md)
+- [Raw activation evidence](docs/evidence/activation-macos.json)
 
 ## How it works
 
 ```mermaid
 flowchart LR
-  I[iPhone Shortcut] -->|POST /sleep + Bearer key| A[ScreenOff agent]
+  I[iPhone Shortcut] -->|POST /sleep + Bearer key| L[launchd socket on macOS]
+  L -->|On demand| A[ScreenOff worker / Windows agent]
+  I -. Windows direct .-> A
   C[CLI setup] -->|15-minute pairing state| A
   A -->|pmset| M[macOS display sleep]
   A -->|Win32 monitor power request| W[Windows display sleep]
   I -. optional .-> T[Tailscale VPN]
-  T -.-> A
+  T -.-> L
 ```
 
 The LAN shortcut contains only the HTTP request and a no-output action. It never uses Tailscale. The Tailscale version checks the connection state, connects only if needed, waits five seconds, sends the request, and disconnects only if it connected itself. iOS may stop execution on network errors; if that happens during a temporary VPN connection, you may need to disconnect it manually. No claim is made of transactional VPN cleanup.
@@ -128,7 +135,7 @@ The LAN shortcut contains only the HTTP request and a no-output action. It never
 
 ## Security model
 
-Designed for a trusted home or office LAN or a private Tailscale network. The agent binds only configured private addresses, checks the remote subnet, and accepts an authenticated fixed display action only. LAN HTTP is not encrypted; do not use on untrusted Wi-Fi or expose to the internet. Prefer Tailscale when you need transport encryption or remote access. No UPnP, public tunnel or SSH is enabled. Keep the pairing link and key private. [Full security notes](docs/SECURITY.md).
+Designed for a trusted home or office LAN or a private Tailscale network. On macOS, launchd binds only the configured private addresses and hands their sockets to the temporary worker; on Windows the agent binds those addresses itself. Both check the remote subnet and accept only an authenticated fixed display action. LAN HTTP is not encrypted; do not use on untrusted Wi-Fi or expose to the internet. Prefer Tailscale when you need transport encryption or remote access. No UPnP, public tunnel or SSH is enabled. Keep the pairing link and key private. [Full security notes](docs/SECURITY.md).
 
 ## Troubleshooting
 
@@ -148,7 +155,7 @@ ScreenOff never changes system sleep timers, prevents sleep, or guarantees video
 
 ## Build and test
 
-Go 1.26 recommended (minimum source compatibility 1.23). Only two build dependencies; no third-party runtime process.
+Go 1.26 recommended (minimum source compatibility 1.23). Three pinned Go build dependencies, including a Darwin FFI bridge for the public launch_activate_socket API; no third-party runtime process.
 
 ```bash
 go mod download

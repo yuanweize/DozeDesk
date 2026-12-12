@@ -2,11 +2,13 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   test:
     strategy:
+      fail-fast: false
       matrix:
         os: [macos-latest, windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
@@ -17,3 +19,20 @@ jobs:
           go-version: '1.26.x'
       - run: go test ./...
       - run: go vet ./...
+      - name: Native launchd integration (disposable loopback job)
+        if: runner.os == 'macOS'
+        env:
+          SCREENOFF_LAUNCHD_CI: '1'
+        run: go test -run '^TestNativeLaunchdIntegration$' -v -count=1
+      - name: Windows VM lifecycle and authorization
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/test-windows-ci.ps1
+  cross-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+      - run: ./scripts/package.sh
