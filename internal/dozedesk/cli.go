@@ -22,7 +22,7 @@ import (
 	qrcode "github.com/skip2/go-qrcode"
 )
 
-const version = "0.3.5"
+const version = "0.4.0"
 const defaultPort = 18745
 const label = "eu.hktse.dozedesk"
 
@@ -452,7 +452,7 @@ func run() error {
 		return e
 	}
 	if len(os.Args) < 2 {
-		fmt.Println("DozeDesk " + version + "\n  install [--mode lan|tailscale|both] [--personalized|--generic]\n  pair [--personalized]     New 15-minute QR / import page\n  remote pair [--advanced]  Pair DozeDesk web remote\n  remote launcher | devices | revoke ID | enable-media ID | disable-media ID\n  status | doctor          Read-only health check\n  uninstall [--purge]      Remove autostart (purge removes settings)\n  serve                    Internal background agent")
+		fmt.Println("DozeDesk " + version + "\n  install [--mode lan|tailscale|both] [--personalized|--generic]\n  pair [--personalized]     New 15-minute QR / import page\n  remote pair [--advanced]  Pair DozeDesk web remote\n  remote launcher | share-link URL-or-clear | devices | revoke ID | enable-media ID | disable-media ID\n  status | doctor          Read-only health check\n  uninstall [--purge]      Remove autostart (purge removes settings)\n  serve                    Internal background agent")
 		return nil
 	}
 	switch os.Args[1] {
@@ -504,9 +504,12 @@ func run() error {
 		if e = os.Remove(timerPath(dir)); e != nil && !os.IsNotExist(e) {
 			return e
 		}
+		if e = restoreOwnedBrightness(); e != nil {
+			return fmt.Errorf("service stopped; could not restore software dimming: %w (wake original display and retry uninstall)", e)
+		}
 		if *purge {
 			// Keep the CLI executable so this works even when Windows is running it.
-			for _, name := range []string{"config.json", "pair.json", "pair", "runtime.log", "agent.log", "remote-devices", "remote-invites", "launchers-v2", "timer.pending", "timer-result.json", displayAuditName, displayAuditName + ".previous"} {
+			for _, name := range []string{"config.json", "pair.json", "pair", "runtime.log", "agent.log", "remote-devices", "remote-invites", "launchers-v2", "icloud-share.json", "gamma-state", "timer.pending", "timer-result.json", displayAuditName, displayAuditName + ".previous"} {
 				if e := os.RemoveAll(filepath.Join(dir, name)); e != nil {
 					return e
 				}

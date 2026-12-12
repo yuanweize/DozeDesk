@@ -1,0 +1,26 @@
+{
+  "version": "0.4.0",
+  "browser": "Chrome headless mobile touch emulation",
+  "realLocalPairing": true,
+  "settingsOpenCloseCycles": 5,
+  "refreshWhileSettingsOpen": true,
+  "escapeClose": true,
+  "viewportWidths": [
+    320,
+    375,
+    390,
+    430
+  ],
+  "offlineControlsDisabled": true,
+  "actualNetworkLossAndRecovery": true,
+  "viewingSceneButtons": 3,
+  "softwareBrightnessLabel": true,
+  "noUnregisteredICloudLink": true,
+  "backdropClose": true,
+  "downloadRoute": true,
+  "signedFileDelivery": true,
+  "jsExceptions": 0,
+  "physicalIPhoneNotTested": true,
+  "nativeEffectsExecuted": false,
+  "screenshotRedaction": "host label and panel URL only"
+}

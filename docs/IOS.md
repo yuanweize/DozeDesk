@@ -1,6 +1,6 @@
 # iPhone: one-tap computer remote
 
-DozeDesk v0.3.5 requires no dedicated mobile app. The recommended entrance is a single Control Center shortcut opening the browser panel. Keep the separate Screen Off shortcut only if you want immediate display sleep without opening the panel.
+DozeDesk v0.4.0 requires no dedicated mobile app. The recommended entrance is a single Control Center shortcut opening the browser panel. Keep the separate Screen Off shortcut only if you want immediate display sleep without opening the panel.
 
 ## 1. Pair the phone
 
@@ -43,3 +43,12 @@ The signed templates and desktop/browser delivery were tested; this full physica
 ## Repairing the old launcher (v0.3.4)
 
 The previous URL action used an incorrect parameter name. Remove the broken DozeDesk shortcut and add the corrected one, or edit its URL action to the panel address. Existing browser pairing remains valid. On macOS, `dozedesk remote launcher` prepares signed URL-only launchers for configured endpoints without changing device grants. The v0.3.4 experimental local HTTP import scheme failed on a physical iPhone and was removed in v0.3.5. Apple documents iCloud share links and shortcut files. Local signing does not create an iCloud share link. There is no supported automatic silent import. Use the signed file or manually create URL → Open URLs in Shortcuts. iOS still requires user confirmation. See [Apple sharing guide](https://support.apple.com/guide/shortcuts/share-shortcuts-apdf01f8c054/ios).
+
+
+## Optional official iCloud share link
+
+Apple's supported sharing UI is separate from the signing CLI. On a Mac, import a URL-only DozeDesk shortcut into Shortcuts, inspect its actions, choose Share → Copy iCloud Link, and confirm sharing. Do not share any legacy bearer key or pairing invitation. An iCloud link can be opened by anyone who obtains it; use a generic URL-only launcher if publishing to multiple users.
+
+The computer owner may register an actual Apple-issued link with `dozedesk remote share-link "https://www.icloud.com/shortcuts/<actual-32-hex-ID>"` (replace the placeholder with the real link). Use `dozedesk remote share-link clear` to remove it. Only a paired browser receives the configured URL and displays the Apple entry. The app validates the URL shape, not the contents of the shared workflow. DozeDesk does not automatically publish a shortcut, upload pairing secrets, create a share ID or silently install on a phone. Without a registered link, signed file download and manual URL/Open URLs creation remain the supported paths.
+
+[Apple official sharing guide](https://support.apple.com/en-euro/guide/shortcuts-mac/apdf01f8c054/mac) · [Apple command-line signing](https://support.apple.com/en-gb/guide/shortcuts-mac/apd455c82f02/mac).

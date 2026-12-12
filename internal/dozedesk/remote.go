@@ -41,13 +41,15 @@ type remoteOps struct {
 	volume         func(int) error
 	mute           func(bool) error
 	brightness     func() (int, error)
+	brightnessInfo func() (int, string, error)
+	canSetVolume   func() bool
 	setBrightness  func(int) error
 	media          func(string) error
 	mediaAvailable func() bool
 }
 
 func nativeRemoteOps() *remoteOps {
-	return &remoteOps{audio: readAudio, volume: setAudioVolume, mute: setAudioMute, brightness: readBrightness, setBrightness: setBrightness, media: mediaAction, mediaAvailable: mediaAvailable}
+	return &remoteOps{audio: readAudio, volume: setAudioVolume, mute: setAudioMute, brightness: readBrightness, brightnessInfo: readBrightnessInfo, canSetVolume: volumeWritable, setBrightness: setBrightness, media: mediaAction, mediaAvailable: mediaAvailable}
 }
 func digest(s string) string           { d := sha256.Sum256([]byte(s)); return hex.EncodeToString(d[:]) }
 func devicePath(dir, id string) string { return filepath.Join(dir, "remote-devices", id+".json") }
@@ -264,15 +266,17 @@ func (a *agent) remoteHandler(w http.ResponseWriter, r *http.Request, ep Endpoin
 	if path == "/remote/api/state" && r.Method == "GET" {
 		audio, ae := ops.audio()
 		var brightness any
-		if b, be := ops.brightness(); be == nil {
+		kind := ""
+		if b, k, be := ops.getBrightness(); be == nil {
 			brightness = b
+			kind = k
 		}
 		var av any
 		if ae == nil {
 			av = audio
 		}
 		host, _ := os.Hostname()
-		jsonReply(w, 200, M{"ok": true, "host": host, "version": version, "mode": ep.Mode, "audio": av, "brightness": brightness, "media": d.Advanced && ops.mediaAvailable(), "advanced": d.Advanced, "shortcut_preconfigured": launcherReady(a.dir, ep.URL(a.config.Port)+"/remote/"), "volume_writable": volumeWritable(), "timer": a.timerStatus(d.ID)})
+		jsonReply(w, 200, M{"ok": true, "host": host, "version": version, "mode": ep.Mode, "audio": av, "brightness": brightness, "brightness_mode": kind, "media": d.Advanced && ops.mediaAvailable(), "advanced": d.Advanced, "icloud_share_url": readShareLink(a.dir), "shortcut_preconfigured": launcherReady(a.dir, ep.URL(a.config.Port)+"/remote/"), "volume_writable": volumeWritable(), "timer": a.timerStatus(d.ID)})
 		return
 	}
 	if path != "/remote/api/action" || r.Method != "POST" {
@@ -314,8 +318,11 @@ func (a *agent) remoteHandler(w http.ResponseWriter, r *http.Request, ep Endpoin
 			remoteError(w, 400, "Brightness must be 5–100")
 			return
 		}
-		if _, e = ops.brightness(); e != nil {
+		if _, kind, be := ops.getBrightness(); be != nil {
 			remoteError(w, 409, "Brightness unavailable on this display")
+			return
+		} else if kind == "software" && *input.Value < 15 {
+			remoteError(w, 400, "Software dimming must be 15–100")
 			return
 		}
 		err = ops.setBrightness(*input.Value)
@@ -325,6 +332,14 @@ func (a *agent) remoteHandler(w http.ResponseWriter, r *http.Request, ep Endpoin
 			return
 		}
 		err = ops.media(input.Action)
+	case "scene.normal", "scene.movie", "scene.nightmovie":
+		result := a.viewingScene(ops, input.Action)
+		status := 200
+		if result["ok"] != true {
+			status = 502
+		}
+		jsonReply(w, status, result)
+		return
 	case "scene.goodnight":
 		result := a.goodnight(ops, d.Advanced, "browser.goodnight", r.RemoteAddr, d.ID)
 		status := 200
@@ -387,6 +402,8 @@ func remoteCommand(dir string, c Config, args []string) error {
 		return nil
 	}
 	switch args[0] {
+	case "share-link":
+		return setShareLink(dir, args[1:])
 	case "launcher":
 		if len(args) != 1 {
 			return errors.New("usage: dozedesk remote launcher")

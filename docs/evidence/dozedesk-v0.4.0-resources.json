@@ -1,0 +1,16 @@
+{
+  "version": "0.4.0",
+  "host": "Apple M4 Mac mini",
+  "os": "27.0.1",
+  "binary_bytes": 9457250,
+  "workload": "actual full state including CoreGraphics fallback; audio same-value verification",
+  "brightness_mode": "software",
+  "rss_kib": 17440,
+  "cpu_percent_snapshot": 0.4,
+  "cpu_time": "0:00.04",
+  "Physical footprint": "8129K",
+  "Physical footprint (peak)": "8145K",
+  "audio": "same-value native write/readback passed; mute preserved",
+  "software_dimming_worker_retention_verified_separately": true,
+  "idle_worker_exit_after_restore_verified_separately": true
+}

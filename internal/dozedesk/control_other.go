@@ -2,7 +2,10 @@
 
 package dozedesk
 
-import "errors"
+import (
+	"errors"
+	"time"
+)
 
 func readAudio() (AudioState, error) { return AudioState{}, errors.New("unsupported") }
 func setAudioVolume(int) error       { return errors.New("unsupported") }
@@ -14,3 +17,15 @@ func mediaAction(string) error       { return errors.New("unsupported") }
 
 func volumeWritable() bool         { return false }
 func explicitPauseAvailable() bool { return false }
+
+func readBrightnessInfo() (int, string, error) {
+	v, e := readBrightness()
+	if e != nil {
+		return 0, "", e
+	}
+	return v, "hardware", nil
+}
+
+func restoreOwnedBrightness() error { return nil }
+
+func (a *agent) displayLeasePending(time.Time) bool { return false }

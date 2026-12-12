@@ -289,3 +289,64 @@ func TestRemoteSettingsNoUnsupportedImportScheme(t *testing.T) {
 		t.Fatal("unsupported import scheme reintroduced")
 	}
 }
+
+func TestViewingScenesNeverSleepOrUnmute(t *testing.T) {
+	a, h, calls, volume, muted := remoteFixture(t)
+	cookie, _ := pairFixture(t, a, h, false)
+	origin := a.config.Endpoints[0].URL(a.config.Port)
+	var brightness int
+	a.remote.setBrightness = func(v int) error { brightness = v; return nil }
+	a.remote.media = func(string) error { t.Fatal("viewing scene issued media command"); return nil }
+	*muted = true
+	*volume = 74
+	for _, tc := range []struct {
+		action             string
+		brightness, volume int
+	}{{"scene.normal", 100, 74}, {"scene.movie", 45, 74}, {"scene.nightmovie", 20, 25}} {
+		a.remoteLast = time.Time{}
+		w := remoteReq(a, h, "POST", "/remote/api/action", fmt.Sprintf(`{"action":"%s"}`, tc.action), cookie, origin, "1", "")
+		if w.Code != 200 || brightness != tc.brightness || *volume != tc.volume || !*muted || *calls != 0 {
+			t.Fatal(w.Code, w.Body.String(), brightness, *volume, *muted, *calls)
+		}
+	}
+	*volume = 12
+	a.remoteLast = time.Time{}
+	if w := remoteReq(a, h, "POST", "/remote/api/action", `{"action":"scene.nightmovie"}`, cookie, origin, "1", ""); w.Code != 200 || *volume != 12 {
+		t.Fatal("night movie raised volume", w.Code, *volume)
+	}
+}
+func TestSoftwareBrightnessRange(t *testing.T) {
+	a, h, _, _, _ := remoteFixture(t)
+	cookie, _ := pairFixture(t, a, h, false)
+	a.remote.brightnessInfo = func() (int, string, error) { return 100, "software", nil }
+	a.remote.setBrightness = func(int) error { t.Fatal("unsafe software value passed to adapter"); return nil }
+	if w := remoteReq(a, h, "POST", "/remote/api/action", `{"action":"display.brightness","value":5}`, cookie, a.config.Endpoints[0].URL(a.config.Port), "1", ""); w.Code != 400 {
+		t.Fatal(w.Code)
+	}
+}
+
+func TestAppleShareLinkIsLocalOptIn(t *testing.T) {
+	a, h, _, _, _ := remoteFixture(t)
+	if readShareLink(a.dir) != "" {
+		t.Fatal("unexpected default cloud link")
+	}
+	for _, bad := range []string{"http://www.icloud.com/shortcuts/abcd", "https://www.icloud.com.evil.example/shortcuts/0123456789abcdef0123456789abcdef", "https://www.icloud.com/shortcuts/0123456789abcdef0123456789abcdef?token=x", "shortcuts://import-shortcut"} {
+		if setShareLink(a.dir, []string{bad}) == nil {
+			t.Fatal("accepted invalid link", bad)
+		}
+	}
+	url := "https://www.icloud.com/shortcuts/0123456789abcdef0123456789abcdef"
+	if e := setShareLink(a.dir, []string{url}); e != nil {
+		t.Fatal(e)
+	}
+	if w := remoteReq(a, h, "GET", "/remote/api/state", "", "", "", "", ""); w.Code != 401 || strings.Contains(w.Body.String(), url) {
+		t.Fatal("unauthorized link")
+	}
+	cookie, _ := pairFixture(t, a, h, false)
+	if w := remoteReq(a, h, "GET", "/remote/api/state", "", cookie, "", "", ""); w.Code != 200 || !strings.Contains(w.Body.String(), url) {
+		t.Fatal("registered link not returned")
+	}
+	if e := setShareLink(a.dir, []string{"clear"}); e != nil || readShareLink(a.dir) != "" {
+		t.Fatal(e)
+	}
+}

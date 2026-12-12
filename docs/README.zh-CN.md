@@ -1,6 +1,6 @@
 # DozeDesk 中文使用与维护指南
 
-**当前正式版本：v0.3.5。** 这是为躺在床上看电影、听音乐、准备睡觉设计的轻量电脑遥控器，不是远程桌面。不需要安装独立手机 App，不需要云服务，默认局域网直连。
+**当前正式版本：v0.4.0。** 这是为躺在床上看电影、听音乐、准备睡觉设计的轻量电脑遥控器，不是远程桌面。不需要安装独立手机 App，不需要云服务，默认局域网直连。
 
 [English README](../README.md) · [全部文档](README.md) · [后续路线图](ROADMAP.md)
 
@@ -46,12 +46,13 @@ Windows 使用安装目录中的 `dozedesk.exe remote pair`。Mac 的个性化�
 | --- | --- | --- |
 | 关屏 | pmset 请求显示器休眠 | Win32 显示器电源请求 |
 | 音量与静音 | 系统 AppleScript，需可调输出设备 | Core Audio；x64 音量/静音，ARM64 读取/静音 |
-| 亮度 | 可选 m1ddc 及兼容 DDC 显示器 | DXVA2，支持且无歧义的主显示器 |
+| 亮度 | 优先可选 m1ddc DDC；失败则 CoreGraphics 软件调光 | DXVA2，支持且无歧义的主显示器 |
 | 媒体 | 可选 Spotify/Music，需运行中及权限 | 可选全局媒体按键，不保证明确暂停 |
+| 观影模式 | Normal 100%、Movie 45%、Night Movie 20% 且音量上限 25% | 亮度可用时同样支持 |
 | Good Night | 静音、关屏；可选明确暂停 | 静音、关屏，不盲目切换播放状态 |
 | 睡眠定时器 | 持久化，等待期间同一工作进程 | 持久化，现有单 Agent 执行 |
 
-不支持的控制会按实际能力禁用。默认不自动安装亮度工具，不要求全局系统权限。Plex/IINA 专用控制、多屏、切换音频设备、完整 HTTPS PWA 等暂缓开发。
+观影模式不关屏、不暂停、不擅自取消静音。Normal 软件模式恢复原始色彩表；不是背光最大值。软件调光范围 15–100%，可能影响 HDR/颜色。无法安全调光的显示器仍按实际能力禁用。默认不自动安装亮度工具，不要求全局系统权限。Plex/IINA 专用控制、多屏、切换音频设备、完整 HTTPS PWA 等暂缓开发。
 
 定时器支持 1–180 分钟，手机预设 15/30/60 分钟；每台电脑同一时间只有一个，只有拥有者能取消或替换。手机断开不影响已设置任务。电脑实际休眠、断电时不保证执行；迟到超过五分钟丢弃。任务先认领再执行，避免重启后重复关屏，但执行过程中崩溃可能导致遗漏或部分完成。
 
@@ -72,21 +73,19 @@ dozedesk remote revoke ID
 
 ## 运行架构和资源占用
 
-macOS launchd 持有精确绑定的 IPv4 监听 Socket，有请求时启动同一个 Go Worker。网页可见时每 15 秒查询状态；关闭后停止轮询，空闲约 20 秒自动退出。待执行定时器使用 launchd PathState 保留或重新启动同一 Worker。没有第二个定时器进程。Windows 仍在当前登录用户会话中运行一个原生 Agent。
+macOS launchd 持有精确绑定的 IPv4 监听 Socket，有请求时启动同一个 Go Worker。网页可见时每 15 秒查询状态；关闭后停止轮询，无待执行定时器及软件调光时空闲约 20 秒自动退出。软件调光期间保留同一个 Worker，恢复后退出；不会开机自动重放调暗。待执行定时器使用 launchd PathState 保留或重新启动同一 Worker。没有第二个定时器进程。Windows 仍在当前登录用户会话中运行一个原生 Agent。
 
-Apple M4 Mac mini、macOS 27.0.1、v0.3.2 实测：
+Apple M4 Mac mini、macOS 27.0.1、v0.4.0 实测：
 
 | 指标 | 实测 |
 | --- | ---: |
-| 空闲专用 Worker 数量 | 0 |
-| 普通健康 API 内存 Physical Footprint | 6.25 MiB |
-| 完整遥控状态 | 7.47 MiB |
-| 定时器等待 | 7.55 MiB |
-| 本地可执行文件 | 8.96 MiB |
-| 冷启动健康请求 | 31–46 ms |
-| 完整状态查询中位延迟 | 327.892 ms |
+| 恢复亮度后空闲 Worker | 0 |
+| 完整状态 Worker Physical Footprint | 7.94 MiB |
+| 完整状态 RSS | 17.03 MiB |
+| 本地可执行文件 | 9.02 MiB |
+| CPU 瞬时采样 | 0.4% |
 
-![v0.3.2 实测内存](engineering/resources-v0.3.2.svg)
+[原始资源数据](evidence/dozedesk-v0.4.0-resources.json)。这是单次真实采样；v0.3.2 的多轮延迟、内存历史数据见性能报告。
 
 零 Worker 不代表 launchd 和内核完全无开销。CPU 为瞬时采样，延迟是同主机 HTTP 测量，不代表手机端或外网实测。详见 [性能报告与原始数据](engineering/performance.md)、[当前架构](engineering/dozedesk-architecture.md)。
 
@@ -107,7 +106,7 @@ macOS CLI 为 `~/.local/bin/dozedesk`，配置目录为 `~/Library/Application S
 
 v0.3.2 三平台 CI、Windows VM 旧版迁移、macOS 原生 launchd、定时器 Worker 重启恢复、安装包校验及漏洞扫描均已通过。Windows 实体音频/显示器、iPhone 实际导入、DDC 硬件、整机休眠/重启及长期运行仍需要独立验收。未测试能力不标记为通过。详见 [测试报告](engineering/TESTING.md) 与 [完整运维指南](OPERATIONS.md)。
 
-当前功能冻结，不在本轮文档维护中增加新功能。
+当前 v0.4.0 已扩展观影预设和 macOS 软件亮度，其他新增能力继续按路线图评估。
 
 ## 意外黑屏排查
 
@@ -116,3 +115,10 @@ v0.3.3 新增本地关屏事件日志 `display-actions.jsonl` 及上一份轮转
 ## v0.3.5 手机界面维护
 
 取消已在实际 iPhone 上失败的局域网直接导入入口；本地签名不等于 iCloud 分享链接。现在提供签名文件下载及手动 URL → Open URLs 两条路径。Chrome、Safari 的配对 Cookie 可能独立，使用同一个浏览器配对和打开控制面板。设置面板有明确关闭按钮、外部点击关闭及键盘关闭；实际浏览器测试了重复开关、断线恢复和四种屏幕宽度。[UI 验收](engineering/TESTING.md#v035-ui-acceptance)。
+
+
+## v0.4.0 亮度及 Apple 分享
+
+实际 ASUS PB277 的 DDC 读取失败，软件亮度从 100% → 85% → Movie 45% → 100% 回读成功，手机无请求 22 秒仍保留调光，恢复后 Worker 退出。Movie 不改变音量；Night Movie 的上限逻辑通过模拟测试，实际非静音输出未强制改变音量。Windows 实体硬件及 iPhone 导入仍待实机验证。
+
+Apple 官方分享链接须由 Shortcuts 的 Copy iCloud Link 生成。签名 CLI 不能生成 iCloud 分享 ID。可选本地登记真实链接：`dozedesk remote share-link URL`，清除：`dozedesk remote share-link clear`。没有链接就只显示可靠的文件下载及手动创建方式。详见 [iPhone 指南](IOS.md) 和 [亮度报告](engineering/brightness-v0.4.0.md)。

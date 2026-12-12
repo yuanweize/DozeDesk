@@ -1,6 +1,6 @@
 # DozeDesk system architecture
 
-**Current implementation: v0.3.5**, built with Go 1.26.12. This document describes implemented behavior, not a proposed future design. [Runtime lifecycle](socket-activation.md) · [API](../API.md) · [Security](../SECURITY.md) · [Validation](TESTING.md)
+**Current implementation: v0.4.0**, built with Go 1.26.12. This document describes implemented behavior, not a proposed future design. [Runtime lifecycle](socket-activation.md) · [API](../API.md) · [Security](../SECURITY.md) · [Validation](TESTING.md)
 
 ## Product boundary and design decisions
 
@@ -38,6 +38,8 @@ flowchart TD
 | `shortcut.go` | Embedded assets, QR pairing workflow and Apple signing |
 | `activation_darwin.go`, `socket_server.go` | Inherited listeners, connection tracking, idle lifecycle |
 | `platform_darwin.go`, `platform_windows.go` | Native display command, install/autostart/rollback |
+| `gamma_darwin.go`, `scenes.go` | Validated software dimming, conditional worker lease, viewing presets |
+| `share_link.go` | Local opt-in official iCloud URL registry |
 | `control_darwin.go`, `control_windows.go`, `brightness_windows.go` | OS-specific audio, brightness and media adapters |
 | `migration*.go` | Explicit one-way migration from prior product naming |
 | `assets/` | Local HTML/CSS/JS, SVG and three signed generic shortcut templates |
@@ -57,7 +59,7 @@ Browser mutations require exact HTTP Origin, a fixed custom header, bounded JSON
 
 ## Native actions and capability detection
 
-macOS display sleep calls `pmset displaysleepnow`. Audio uses built-in AppleScript Standard Additions, not a CoreAudio helper. Brightness requires a compatible existing m1ddc binary in a supported path and successful DDC range/read query. Media uses fixed AppleScript commands for an already-running Spotify or Music; permissions may be required.
+macOS display sleep calls `pmset displaysleepnow`. Audio uses built-in AppleScript Standard Additions, not a CoreAudio helper. Brightness prefers a compatible existing m1ddc executable and successful DDC read/range query. CoreGraphics software fallback scales a validated original RGB color table, verifies readback and retains the same worker while its software dim is active. No extra daemon. Media uses fixed AppleScript commands for an already-running Spotify or Music; permissions may be required.
 
 Windows display sleep posts a Win32 monitor-power request. Audio uses the default Core Audio endpoint; absolute volume is enabled on x64, read/mute on ARM64. Brightness uses DXVA2 only for an unambiguous supported primary monitor. Opt-in media sends global media key requests; explicit pause is not guaranteed, so Good Night never toggles a potentially paused player on Windows.
 
@@ -74,12 +76,14 @@ The per-user configuration directory is `~/Library/Application Support/DozeDesk`
 | `remote-invites/` | Hash-indexed expiring one-time invitations, optional URL-only signed file |
 | `remote-devices/` | Device records, media override (obsolete per-device launcher files are no longer used) |
 | `launchers-v2/` | Endpoint-specific signed URL-only launcher cache |
+| `gamma-state/` | Bounded original and intended/previous display calibration journal |
+| `icloud-share.json` | Optional owner-registered Apple share URL, no credential |
 | `timer.pending` | Owner digest and Unix due time |
 | `timer-result.json` | Last completed scene result (local record, not a live UI history API) |
 | `display-actions.jsonl`, `display-actions.jsonl.previous` | Bounded local display request/response journal |
 | `runtime.log`, `agent.log` | Local diagnostic logs where present |
 
-JSON writes use temporary files and rename. There is one timer per computer, 1–180 minutes, owner-controlled. A pending timer prevents the macOS worker from exiting; it survives worker restart. Before execution, check ownership/expiry and remove the pending file to claim at most once. More than five minutes late means discard. Crash after claim can cause a missed or partial scene, not automatic repetition. No OS wake lock or sleep policy change.
+JSON writes use temporary files and rename. There is one timer per computer, 1–180 minutes, owner-controlled. A pending timer prevents the macOS worker from exiting; it survives worker restart. Before execution, check ownership/expiry and remove the pending file to claim at most once. More than five minutes late means discard. Crash after claim can cause a missed or partial scene, not automatic repetition. No OS wake lock or sleep policy change. The separate software-dimming lease is in-memory only; it is not a launchd PathState or auto-replay mechanism. [Brightness ADR](brightness-v0.4.0.md).
 
 ## Installation and evolution
 

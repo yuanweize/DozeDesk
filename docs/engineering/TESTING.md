@@ -1,6 +1,6 @@
 # Testing and release acceptance
 
-**Current baseline: v0.3.5.** Distinguish source checks, disposable VM integration, installed-host measurements and physical device acceptance. Passing CI does not establish every hardware capability.
+**Current baseline: v0.4.0.** Distinguish source checks, disposable VM integration, installed-host measurements and physical device acceptance. Passing CI does not establish every hardware capability.
 
 ## Verified evidence
 
@@ -62,3 +62,20 @@ New capability work is deferred in the [roadmap](../ROADMAP.md). Do not mark an 
 ## v0.3.5 UI acceptance
 
 Real installed Mac service, isolated Chrome mobile touch emulation: fresh browser pairing, five repeated settings open/close cycles, refresh while settings is open, close via button/Escape/backdrop, 320/375/390/430 CSS-pixel viewport widths with no horizontal overflow, actual emulated network loss and reconnection, offline action disabling, signed file delivery and no JavaScript exceptions. No display, media or audio effects were executed. [JSON evidence](../evidence/dozedesk-v0.3.5-ui.json). Reproduce on a configured Mac with Chrome and Node supporting native WebSocket: `node scripts/test-mobile-ui.mjs`. Physical iPhone import remains unverified; the failed v0.3.4 local import scheme is intentionally absent.
+
+
+## v0.4.0 actual installed Mac acceptance
+
+- Optional m1ddc 1.3.4 identified the physical ASUS display, but DDC read returned communication errors even awake; no claim of hardware backlight acceptance.
+- Public CoreGraphics 1024-entry table read/write/restore probe succeeded; Go production service read back 85% and Movie 45%, restored 100% and preserved audio.
+- Initial idle-exit experiment failed because the software table reverted; conditional same-worker lease subsequently retained dimming for 22 seconds without requests, followed by idle exit after restoration.
+- Night movie no-sleep/no-unmute/volume-cap invariants passed mocked tests. Native Night movie was skipped because the active output was unmuted; same-value audio write/readback passed separately.
+- Real local Chromium mobile browser: three viewing mode buttons, actual software backend label, no unregistered iCloud link, previous settings and offline regression checks, 320/375/390/430 px; no JS exceptions.
+- Calibration journal recovery and external/cross-display mismatch tests; strict optional share URL shape and authenticated delivery tests.
+
+[Brightness raw evidence](../evidence/dozedesk-v0.4.0-brightness.json) · [UI evidence](../evidence/dozedesk-v0.4.0-ui.json) · [Resource sample](../evidence/dozedesk-v0.4.0-resources.json). Physical iPhone import, Apple iCloud link creation, Windows physical hardware, actual hardware DDC and long sleep/wake endurance remain unverified. Native test changes the live display; use only with explicit permission and restore the original state.
+
+```bash
+python3 scripts/test-viewing-macos.py
+node scripts/test-mobile-ui.mjs
+```

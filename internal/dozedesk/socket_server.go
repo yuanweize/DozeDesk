@@ -47,7 +47,8 @@ type inheritedListener struct {
 const activationIdle = 20 * time.Second
 
 // launchd owns the original listening socket; closing our duplicate does not close
-// launchd's copy. No KeepAlive: the next connection starts a fresh worker.
+// launchd's copy. Without pending timer or software dimming lease, the next
+// connection starts a fresh worker.
 func serveInherited(ctx context.Context, a *agent, listeners []inheritedListener, idle time.Duration) error {
 	if len(listeners) == 0 || idle <= 0 {
 		return errors.New("invalid socket activation configuration")
@@ -78,7 +79,7 @@ loop:
 			}
 			break loop
 		case now := <-tick.C:
-			if tracker.expired(now, idle) && !a.timerPending() {
+			if tracker.expired(now, idle) && !a.timerPending() && !a.displayLeasePending(now) {
 				break loop
 			}
 		}

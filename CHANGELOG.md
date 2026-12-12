@@ -2,6 +2,15 @@
 
 > Entries describe their original releases. For current behavior see the [documentation index](docs/README.md).
 
+## 0.4.0 — Viewing modes and macOS brightness fallback
+
+- Add Normal, Movie and Night Movie presets that never request display sleep or media actions; Night Movie limits rather than raises volume.
+- Prefer readable hardware DDC through optional m1ddc, and fall back to validated public CoreGraphics software color tables on supported Mac displays.
+- Preserve original calibration and verify native readback; use an in-memory lease for the same worker only while software dim is active, then return to zero idle workers.
+- Preserve audio mute state on native volume changes; report backend capability and partial scene outcomes.
+- Accept optional owner-registered official iCloud shortcut links; no automatic Apple publishing or unsupported local import.
+- Real installed Mac brightness, lease, browser UI and resource evidence; updated bilingual docs and screenshots.
+
 ## 0.3.5 — Mobile UI and reliable shortcut setup
 
 - Remove the local HTTP Shortcuts import scheme rejected by an actual iPhone; retain signed file delivery and provide a clear manual URL/Open URLs alternative. No claim of automatic iCloud sharing.

@@ -1,6 +1,6 @@
 # DozeDesk documentation
 
-Current released baseline: **v0.3.5**. Documentation on main includes post-release measurements and editorial improvements. Previously published ZIPs and tags are immutable snapshots; consult this index on GitHub for the maintained guides. The feature set is frozen; historical records are retained for engineering traceability, not current installation instructions.
+Current released baseline: **v0.4.0**. Documentation on main includes post-release measurements and editorial improvements. Previously published ZIPs and tags are immutable snapshots; consult this index on GitHub for the maintained guides. The current release is the viewing-mode and brightness maintenance/feature update; historical records are retained for engineering traceability, not current installation instructions.
 
 ## Users
 
@@ -18,7 +18,8 @@ Current released baseline: **v0.3.5**. Documentation on main includes post-relea
 | Document | Purpose |
 | --- | --- |
 | [Current system architecture](engineering/dozedesk-architecture.md) | Components, data flow and native adapters |
-| [Runtime lifecycle](engineering/socket-activation.md) | macOS launchd, pending timers, Windows agent |
+| [Runtime lifecycle](engineering/socket-activation.md) | macOS launchd, pending timers, software-dimming lease, Windows agent |
+| [Brightness and scenes](engineering/brightness-v0.4.0.md) | Adapter design, real evidence and limitations |
 | [Local API](API.md) | Routes, authorization, actions and errors |
 | [Performance](engineering/performance.md) | Current measurements, methodology and evidence |
 | [Testing and acceptance](engineering/TESTING.md) | Actual verification and remaining hardware tests |
@@ -32,4 +33,4 @@ Current released baseline: **v0.3.5**. Documentation on main includes post-relea
 - [v0.3.2 security build audit](engineering/security-v0.3.2.md)
 - [Changelog](../CHANGELOG.md)
 
-Raw JSON evidence is under [evidence](evidence/). [Screenshots](screenshots/) include actual v0.3.0 and v0.3.5 browser captures, with private host labels and visible panel URL redacted where applicable. Current release adds the display-action journal; v0.3.2 remains the last resource measurement baseline. Versioned reports and measurements are not retroactively rewritten to suggest they tested a newer build.
+Raw JSON evidence is under [evidence](evidence/). [Screenshots](screenshots/) include actual versioned v0.3.0, v0.3.5 and v0.4.0 browser captures, with private host labels and visible panel URL redacted where applicable. Current release adds viewing presets and software dimming; latest resource sample is v0.4.0. Versioned reports and measurements are not retroactively rewritten to suggest they tested a newer build.

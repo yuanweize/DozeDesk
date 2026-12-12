@@ -22,7 +22,7 @@ function setOnline(value){online=value;$('connection-dot').classList.toggle('onl
 function syncControls(){
  const blocked=busy||!online||!state;
  $('controls').setAttribute('aria-busy',String(busy));
- actionButtons().forEach(x=>{x.disabled=blocked||(x.hasAttribute('data-minutes')&&!!state?.timer&&!state.timer.owned)});
+ actionButtons().forEach(x=>{x.disabled=blocked||(x.hasAttribute('data-minutes')&&!!state?.timer&&!state.timer.owned)||(x.classList.contains('view-mode')&&typeof state?.brightness!=='number')});
  $('volume').disabled=blocked||!state?.audio||!state.volume_writable;
  $('mute').disabled=blocked||!state?.audio;
  $('brightness').disabled=blocked||typeof state?.brightness!=='number';
@@ -38,12 +38,17 @@ function render(s){
  if(audio){if(!dragging.has('volume')){$('volume').value=audio.volume;$('volume-value').textContent=audio.volume+'%'}$('mute').textContent=audio.muted?'Unmute':'Mute';$('mute').setAttribute('aria-pressed',String(audio.muted));$('audio-note').hidden=s.volume_writable;if(!s.volume_writable)$('audio-note').textContent='Absolute volume not supported.'}
  else{$('volume-value').textContent='—';$('audio-note').hidden=false;$('audio-note').textContent='Volume unavailable on this output.'}
  const hasBrightness=typeof s.brightness==='number';
- $('brightness-card').classList.toggle('unavailable',!hasBrightness);
- $('brightness-note').hidden=hasBrightness;
+ $('brightness-card').classList.toggle('unavailable',!hasBrightness);$('scene-note').textContent=hasBrightness?'Night movie caps volume at 25%; playback and mute stay unchanged.':'Viewing modes need an available display. Wake it or check the connection.';
+ $('brightness').min=s.brightness_mode==='software'?'15':'5';
+ $('brightness-note').hidden=false;
+ $('brightness-note').textContent=hasBrightness?(s.brightness_mode==='software'?'Software dimming · 100% restores original image':'Hardware backlight · DDC/CI'):'Display asleep or unsupported';
  if(hasBrightness){if(!dragging.has('brightness')){$('brightness').value=s.brightness;$('brightness-value').textContent=s.brightness+'%'}}else $('brightness-value').textContent='Unavailable';
  $('media').hidden=!s.media;
  $('permissions').textContent=s.advanced?'Display, audio, timer and supported media.':'Display, audio and sleep timer. Advanced media disabled.';
  $('shortcut-note').textContent=s.shortcut_preconfigured?'The signed file already contains your panel URL.':'The generic signed file may ask for the panel URL once; copy it below.';
+ const share=$('icloud-shortcut');
+ const validShare=typeof s.icloud_share_url==='string'&&/^https:\/\/www\.icloud\.com\/shortcuts\/[a-fA-F0-9]{32}$/.test(s.icloud_share_url);
+ share.hidden=!validShare;if(validShare)share.href=s.icloud_share_url;else share.removeAttribute('href');
  $('app-version').textContent=s.version||'—';
  updateCountdown();syncControls();
 }
@@ -70,8 +75,8 @@ async function perform(action,extra={}){
  busy=true;revision++;syncControls();
  try{
   await request('action',{action,...extra});
-  notice(action==='display.off'?'Display sleep requested':action==='scene.goodnight'?'Good night. Computer stays on.':'Done');
- }catch(e){if(e.status===401){showPair()}notice(e.message||'Request failed')}
+  notice(action==='display.off'?'Display sleep requested':action==='scene.goodnight'?'Good night · display sleep requested':action.startsWith('scene.')?'Viewing mode applied · screen stays on':'Done');
+ }catch(e){if(e.status===401){showPair()}notice(e.result?.brightness ? 'Brightness: '+e.result.brightness+' · Audio: '+e.result.audio : e.message||'Request failed')}
  finally{busy=false;syncControls();if(refreshing)await refreshing;await refresh()}
 }
 async function pair(code){

@@ -1,0 +1,14 @@
+{
+  "version": "0.4.0",
+  "mode": "software",
+  "original": 100,
+  "direct_set_readback": 85,
+  "movie_readback": 45,
+  "restored": 100,
+  "audio_unchanged": true,
+  "display_sleep_requested": false,
+  "actual_installed_service": true,
+  "brightness_retained_without_phone": true,
+  "idle_exit_after_restore": true,
+  "night_movie_native": "not run: active unmuted output"
+}
