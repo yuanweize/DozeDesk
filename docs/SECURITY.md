@@ -2,7 +2,7 @@
 
 ## Threat model
 
-ScreenOff is a single-purpose agent for a private LAN or Tailscale. It is not a general remote desktop or secure internet gateway. The only state-changing operation is an authenticated display sleep request. It cannot run arbitrary commands, access files, unlock a computer or shut down the operating system.
+DozeDesk / ScreenOff is a narrowly scoped agent for a private LAN or Tailscale. It is not a general remote desktop or secure internet gateway. The legacy key permits only the original display sleep request; the separate DozeDesk device credential permits a fixed, typed set of display/audio/timer actions and opt-in media controls. It cannot run arbitrary commands, access files, unlock a computer or shut down the operating system.
 
 - 32 random bytes for the API key, 24 random bytes for an independent pairing capability.
 - The API key is sent in the Authorization header, never in the request URL.
@@ -29,3 +29,13 @@ launchd retains the exact configured private IPv4 listeners even after the worke
 ## Known limitations
 
 No end-to-end TLS on LAN, no physical monitor state sensing, no guarantee of VPN cleanup if iOS stops an action on error, and fixed private IP per configuration (DHCP reservation recommended). Initial v0.1.0 Windows runtime and generic iOS import are not yet verified on physical devices.
+
+
+## DozeDesk browser credentials (0.3)
+
+- A locally generated 256-bit invitation expires in ten minutes, is single-use, and travels in the URL fragment (not request path). Redemption consumes the invitation before issuing a fresh 256-bit device cookie. Only SHA-256 digest and device metadata are persisted; the raw cookie is not stored by the server.
+- Default scope: display sleep, supported brightness, volume, mute, Good Night and bounded timer. Media is separate opt-in, configured by the computer owner via local CLI. The legacy bearer key is never accepted on the browser API, and browser cookies are not accepted on legacy routes.
+- Exact Host and source subnet checks, exact Origin plus X-DozeDesk header on POST, strict JSON decoding, bounded request body, no CORS, host-only HttpOnly SameSite=Strict cookie, no third-party scripts, no permission self-escalation. Device records are individually revocable; cookie expires after 180 days.
+- HTTP does not encrypt cookies or requests. A malicious network observer can steal credentials; use trusted Wi-Fi or the encrypted Tailscale transport. Do not expose this service publicly. No TLS reverse proxy setup is claimed by this release.
+- The URL-only launcher contains the panel address, no device cookie or API key. Personalized signing can send the local URL to Apple; the generic template contains no address or credentials.
+- Timer is owner-bound, limited to 180 minutes, persists locally, expires if more than five minutes late, and is consumed before executing an allowlisted scene. No repeat after a crash during effects. Revocation prevents future execution; an already accepted action cannot be recalled.

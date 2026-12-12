@@ -49,7 +49,7 @@ func installAutostart(dir string, restoreConfig func() error) error {
 	if e != nil {
 		return e
 	}
-	b, e := plist.Marshal(M{"Label": label, "ProgramArguments": []string{path, "serve-activated"}, "Sockets": socketSpec(c), "RunAtLoad": false, "KeepAlive": false, "ThrottleInterval": 2, "ProcessType": "Background", "StandardOutPath": "/dev/null", "StandardErrorPath": filepath.Join(dir, "agent.log")}, plist.XMLFormat)
+	b, e := plist.Marshal(M{"Label": label, "ProgramArguments": []string{path, "serve-activated"}, "Sockets": socketSpec(c), "RunAtLoad": false, "KeepAlive": M{"PathState": M{timerPath(dir): true}}, "ThrottleInterval": 2, "ProcessType": "Background", "StandardOutPath": "/dev/null", "StandardErrorPath": filepath.Join(dir, "agent.log")}, plist.XMLFormat)
 	if e != nil {
 		return e
 	}

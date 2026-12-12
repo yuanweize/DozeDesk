@@ -1,5 +1,7 @@
 # iPhone pairing and shortcuts
 
+For the new DozeDesk browser remote and one Control Center launcher, see [DozeDesk](DOZEDESK.md). This page documents the original immediate Screen Off shortcut, which remains compatible.
+
 ScreenOff offers two modes. Choose the transport on the desktop installer, not on the phone:
 
 - LAN: direct IPv4 HTTP to the local computer. No VPN action.

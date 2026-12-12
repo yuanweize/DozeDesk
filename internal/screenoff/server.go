@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 )
@@ -24,14 +25,18 @@ type ModeView struct {
 }
 type PageView struct {
 	Base, Authorization string
+	RemoteURL           string
 	Modes               []ModeView
 }
 type agent struct {
-	dir    string
-	config Config
-	sleep  func() error
-	mu     sync.Mutex
-	last   time.Time
+	dir        string
+	config     Config
+	sleep      func() error
+	mu         sync.Mutex
+	last       time.Time
+	remoteLast time.Time
+	timerBusy  atomic.Bool
+	remote     *remoteOps
 }
 
 func eq(a, b string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }
@@ -45,6 +50,7 @@ func securityHeaders(w http.ResponseWriter) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("X-Frame-Options", "DENY")
+	w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
 }
 func (a *agent) handler(ep Endpoint) http.Handler {
@@ -60,6 +66,10 @@ func (a *agent) handler(ep Endpoint) http.Handler {
 		}
 		if o := r.Header.Get("Origin"); o != "" && o != "http://"+host {
 			jsonReply(w, 403, M{"ok": false})
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, "/remote/") {
+			a.remoteHandler(w, r, ep)
 			return
 		}
 		if strings.HasPrefix(r.URL.Path, "/p/") {
@@ -135,7 +145,7 @@ func (a *agent) pairHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Pair page invalid", 500)
 			return
 		}
-		v := PageView{Base: base, Authorization: "Bearer " + a.config.Token}
+		v := PageView{Base: base, Authorization: "Bearer " + a.config.Token, RemoteURL: p.RemoteURL}
 		for _, ep := range a.config.Endpoints {
 			if ep.Mode == "pair-only" {
 				continue
@@ -217,6 +227,7 @@ func serve(dir string, c Config) error {
 	a := &agent{dir: dir, config: c, sleep: sleepDisplay}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	go a.timerLoop(ctx)
 	var wg sync.WaitGroup
 	for _, ep := range c.Endpoints {
 		ep := ep

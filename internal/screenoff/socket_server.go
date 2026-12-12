@@ -53,6 +53,9 @@ func serveInherited(ctx context.Context, a *agent, listeners []inheritedListener
 		return errors.New("invalid socket activation configuration")
 	}
 	tracker := newIdleTracker()
+	timerCtx, cancelTimer := context.WithCancel(ctx)
+	defer cancelTimer()
+	go a.timerLoop(timerCtx)
 	servers := make([]*http.Server, 0, len(listeners))
 	errs := make(chan error, len(listeners))
 	for _, entry := range listeners {
@@ -75,7 +78,7 @@ loop:
 			}
 			break loop
 		case now := <-tick.C:
-			if tracker.expired(now, idle) {
+			if tracker.expired(now, idle) && !a.timerPending() {
 				break loop
 			}
 		}

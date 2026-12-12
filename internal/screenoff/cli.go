@@ -22,7 +22,7 @@ import (
 	qrcode "github.com/skip2/go-qrcode"
 )
 
-const version = "0.2.3"
+const version = "0.3.0"
 const defaultPort = 18745
 const label = "eu.hktse.screenoff"
 
@@ -437,7 +437,7 @@ func run() error {
 		return e
 	}
 	if len(os.Args) < 2 {
-		fmt.Println("ScreenOff " + version + "\n  install [--mode lan|tailscale|both] [--personalized|--generic]\n  pair [--personalized]     New 15-minute QR / import page\n  status | doctor          Read-only health check\n  uninstall [--purge]      Remove autostart (purge removes settings)\n  serve                    Internal background agent")
+		fmt.Println("ScreenOff " + version + "\n  install [--mode lan|tailscale|both] [--personalized|--generic]\n  pair [--personalized]     New 15-minute QR / import page\n  remote pair [--advanced]  Pair DozeDesk web remote\n  remote devices | revoke ID | enable-media ID | disable-media ID\n  status | doctor          Read-only health check\n  uninstall [--purge]      Remove autostart (purge removes settings)\n  serve                    Internal background agent")
 		return nil
 	}
 	switch os.Args[1] {
@@ -469,6 +469,12 @@ func run() error {
 			return e
 		}
 		return createPair(dir, c, *p)
+	case "remote":
+		c, e := loadConfig(dir)
+		if e != nil {
+			return e
+		}
+		return remoteCommand(dir, c, os.Args[2:])
 	case "status", "doctor":
 		return doctor(dir)
 	case "uninstall":
@@ -480,9 +486,12 @@ func run() error {
 		if e = uninstallAutostart(dir); e != nil {
 			return e
 		}
+		if e = os.Remove(timerPath(dir)); e != nil && !os.IsNotExist(e) {
+			return e
+		}
 		if *purge {
 			// Keep the CLI executable so this works even when Windows is running it.
-			for _, name := range []string{"config.json", "pair.json", "pair", "runtime.log", "agent.log"} {
+			for _, name := range []string{"config.json", "pair.json", "pair", "runtime.log", "agent.log", "remote-devices", "remote-invites", "timer.pending", "timer-result.json"} {
 				if e := os.RemoveAll(filepath.Join(dir, name)); e != nil {
 					return e
 				}

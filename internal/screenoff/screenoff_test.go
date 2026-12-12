@@ -106,7 +106,7 @@ func TestPairing(t *testing.T) {
 	host := "192.168.10.20:18745"
 	peer := "192.168.10.31:40000"
 	code := strings.Repeat("b", 48)
-	p := PairState{code, time.Now().Add(time.Minute).Unix(), map[string]bool{"lan": false}}
+	p := PairState{Code: code, Expires: time.Now().Add(time.Minute).Unix(), Personalized: map[string]bool{"lan": false}}
 	if e := writeJSON(filepath.Join(dir, "pair.json"), p); e != nil {
 		t.Fatal(e)
 	}

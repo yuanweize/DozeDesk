@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 — DozeDesk
+
+- Mobile-first local control panel with persistent per-device pairing, scoped authentication, display/audio controls, Good Night and sleep timer.
+- Preserve the original ScreenOff API, CLI, configuration and permanent installation URLs.
+- Optional native media and hardware-aware brightness; never fabricate device capabilities.
+- macOS socket activation remains idle-free when no timer is pending; restart-safe pending timers and explicit late-expiry policy.
+- Signed URL-only Control Center launcher, generic import template and optional preconfigured macOS signing.
+
 ## 0.2.3 — 2026-12-12
 
 - Permanent version-free installation URLs backed by GitHub latest regular release assets.

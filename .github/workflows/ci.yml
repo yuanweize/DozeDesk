@@ -23,7 +23,7 @@ jobs:
         if: runner.os == 'macOS'
         env:
           SCREENOFF_LAUNCHD_CI: '1'
-        run: go test ./internal/screenoff -run '^TestNativeLaunchdIntegration$' -v -count=1
+        run: go test ./internal/screenoff -run '^TestNative(LaunchdIntegration|TimerRestart)$' -v -count=1
       - name: Windows VM lifecycle and authorization
         if: runner.os == 'Windows'
         shell: pwsh

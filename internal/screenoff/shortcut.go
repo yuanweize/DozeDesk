@@ -111,6 +111,22 @@ func signShortcut(w M, dest string) error {
 	}
 	return writeAtomic(dest, signed, 0600)
 }
+
+// A URL-only launcher never embeds a full-control credential. Safari retains
+// its own scoped HttpOnly device cookie after a one-time browser pairing.
+func openWorkflow(url string, generic bool) M {
+	u := uuid()
+	w := workflow("lan", "", "", false)
+	w["WFWorkflowName"] = "DozeDesk"
+	w["WFWorkflowActions"] = []M{
+		native("url", M{"WFURL": url, "UUID": u}),
+		native("openurl", M{"WFInput": M{"WFSerializationType": "WFTextTokenAttachment", "Value": ref(u, "URL")}}),
+	}
+	if generic {
+		w["WFWorkflowImportQuestions"] = []M{{"ActionIndex": 0, "Category": "Parameter", "ParameterKey": "WFURL", "Text": "Paste the DozeDesk control panel URL", "DefaultValue": ""}}
+	}
+	return w
+}
 func buildTemplates() error {
 	for _, mode := range []string{"lan", "tailscale"} {
 		p := filepath.Join("internal", "screenoff", "assets", "templates", mode+".shortcut")
@@ -119,10 +135,11 @@ func buildTemplates() error {
 		}
 		fmt.Println("Signed credential-free template:", p)
 	}
-	return nil
+	return signShortcut(openWorkflow("", true), filepath.Join("internal", "screenoff", "assets", "templates", "remote.shortcut"))
 }
 
 type PairState struct {
+	RemoteURL    string          `json:"remote_url,omitempty"`
 	Code         string          `json:"code"`
 	Expires      int64           `json:"expires"`
 	Personalized map[string]bool `json:"personalized"`
@@ -164,6 +181,10 @@ func createPair(dir string, c Config, personal bool) error {
 			}
 		}
 	}
+	p.RemoteURL, e = remotePair(dir, c, false, personal)
+	if e != nil {
+		return e
+	}
 	p.Expires = time.Now().Add(15 * time.Minute).Unix()
 	if e = writeJSON(filepath.Join(dir, "pair.json"), p); e != nil {
 		return e
@@ -191,6 +212,6 @@ func createPair(dir string, c Config, personal bool) error {
 			fmt.Println("  Alternate tailnet pairing:", ep.URL(c.Port)+"/p/"+code)
 		}
 	}
-	fmt.Println("  Scan QR → Download shortcut → Add Shortcut → Add to Home Screen.")
+	fmt.Println("  Scan QR → Open DozeDesk remote or install the legacy Screen Off shortcut.")
 	return nil
 }

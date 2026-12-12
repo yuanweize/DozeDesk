@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-12T08:34:11.419Z",
+  "os": "27.0.1",
+  "browser": "Chrome isolated headless, 390 CSS px mobile viewport",
+  "pairing": true,
+  "httpOnlyCookie": true,
+  "fragmentCleared": true,
+  "defaultMediaDisabled": true,
+  "nativeAudioReadback": true,
+  "sameVolume": 75,
+  "initialMuted": false,
+  "timerPersisted": true,
+  "timerCancelled": true,
+  "shortcutLink": true,
+  "brightnessAvailable": false,
+  "mediaEnabled": false,
+  "screenActionNotExecuted": true,
+  "notes": "Real Mac browser/API, no physical sleep or media action. Host label redacted in screenshots."
+}

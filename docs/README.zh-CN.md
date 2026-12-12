@@ -1,6 +1,12 @@
-# ScreenOff 中文使用说明
+# DozeDesk / ScreenOff 中文使用说明
 
 默认局域网直连，一次安装，iPhone 主屏幕一键请求显示器休眠，电脑继续按原本的电源设置运行。
+
+## 躺在床上，一个入口控制电脑
+
+新版 DozeDesk 保留原 ScreenOff 快捷指令，同时提供网页音量、静音、关屏、睡前场景和持久化定时器。显示器硬件亮度和媒体控制根据实际适配器启用。手机不需要安装独立 App。首次扫码配对后，在网页设置下载 DozeDesk 快捷指令并添加到 iPhone 控制中心。
+
+现有 Mac 用户运行 `~/.local/bin/screenoff remote pair --personalized`，Windows 用户运行 `screenoff.exe remote pair`。原关屏 Key 不会自动获得高级权限。详见 [完整功能和限制](DOZEDESK.md)。
 
 ## 一键安装与更新
 

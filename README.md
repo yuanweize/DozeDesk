@@ -1,8 +1,8 @@
 <div align="center">
   <img src="internal/screenoff/assets/icon.svg" width="112" alt="ScreenOff icon">
-  <h1>ScreenOff</h1>
-  <p><b>Your display. One tap. Nothing else sleeps.</b></p>
-  <p>Local-first, lightweight display sleep from iPhone Shortcuts.</p>
+  <h1>DozeDesk</h1>
+  <p><b>Stay comfy. Your computer, one tap away.</b></p>
+  <p>A tiny, local-first bedside computer remote. No phone app. No cloud. Built on ScreenOff.</p>
   <p><a href="#quick-start">Quick start</a> · <a href="docs/README.zh-CN.md">简体中文</a> · <a href="docs/SECURITY.md">Security</a> · <a href="#troubleshooting">Troubleshooting</a></p>
   <p>
     <a href="https://github.com/yuanweize/ScreenOff/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/yuanweize/ScreenOff/actions/workflows/ci.yml/badge.svg"></a>
@@ -14,16 +14,36 @@
   <p><a href="https://github.com/yuanweize/ScreenOff/releases">Download</a> · <a href="https://github.com/yuanweize/ScreenOff/issues">Report an issue</a> · <a href="docs/engineering/socket-activation.md">Engineering evidence</a></p>
 </div>
 
-ScreenOff turns off a computer's displays without shutting down the computer. Scan a QR code from your computer, open the private pairing page, and import a native iPhone shortcut. No account, external relay, Docker, Python runtime, SSH or separate web server.
+DozeDesk is the next-generation mobile remote in ScreenOff: adjust system volume, mute, request display sleep, set a sleep timer and run Good Night without getting out of bed. The original ScreenOff command and shortcut still work. Scan a QR code from your computer, open the private pairing page, and import a native iPhone shortcut. No account, external relay, Docker, Python runtime, SSH or separate web server.
 
 > **Release status:** Regular 0.x releases. macOS Apple Silicon host, Apple signing, authenticated HTTP, signed file delivery and real launchd on-demand activation/idle exit have been exercised. Windows x64/ARM64 binaries cross-compile; Windows hosted-VM validation results are shown in the live CI workflow linked above. Physical Windows monitor sleep and generic iPhone import still require device testing.
+
+## From bed, in one tap
+
+Watching a film? Need to turn down the volume, mute the computer or turn off the screen without getting up? Open the private mobile control panel from a single iPhone Control Center shortcut. No remote desktop connection and no mobile app installation.
+
+- Volume and mute, hardware-aware display brightness, screen off, Good Night, and a persistent sleep timer.
+- Optional media controls, enabled per device by the computer owner.
+- Pair once with a QR code. Existing Screen Off shortcut remains compatible.
+- Zero idle macOS application workers when there is no request or pending timer.
+
+<div align="center">
+  <img src="docs/screenshots/dozedesk-dark.png" width="285" alt="DozeDesk dark-mode mobile control panel">
+  <img src="docs/screenshots/dozedesk-light.png" width="285" alt="DozeDesk light-mode mobile control panel">
+</div>
+
+<p align="center"><sub>Actual browser screenshots from the macOS integration test. Computer label redacted; the disabled brightness control reflects unavailable hardware.</sub></p>
+
+[DozeDesk setup, support matrix and limitations](docs/DOZEDESK.md)
+
+Existing ScreenOff users: run `screenoff remote pair --personalized` (macOS), or `screenoff remote pair` (Windows). The normal installer QR also offers the new panel.
 
 ## Features
 
 - **LAN first.** Automatically selects a private IPv4 interface using the OS route. Tailscale is optional; choose LAN, Tailscale or both during installation.
-- **One native agent.** The same Go binary serves the tiny pairing UI and two fixed API endpoints. On macOS, launchd owns the sockets; a worker starts on demand and exits after 20 seconds without active connections. No runtime third-party services. Windows packages include a console CLI and a GUI-subsystem agent; only the agent stays running.
+- **One native agent.** The same Go binary serves the tiny pairing UI and the legacy display endpoint plus scoped DozeDesk actions. On macOS, launchd owns the sockets; a worker starts on demand and exits after 20 seconds without active connections or a pending timer. No runtime third-party services. Windows packages include a console CLI and a GUI-subsystem agent; only the agent stays running.
 - **Private pairing.** Terminal QR code, random expiring pairing link, signed .shortcut downloads, responsive local page and custom icon.
-- **Zero manual address/key entry on macOS** when you opt into personalized Apple signing. Windows uses a signed, credential-free template and asks for the URL and Authorization value once on import.
+- **Zero manual address/key entry on macOS** when you opt into personalized Apple signing. Windows uses signed templates; the DozeDesk launcher asks only for the panel URL. The legacy Screen Off template asks for URL and Authorization.
 - **Native display control.** macOS uses `pmset displaysleepnow`; Windows posts `WM_SYSCOMMAND / SC_MONITORPOWER` in the logged-in user session.
 - **Autostart.** macOS socket-activated LaunchAgent (no idle worker), Windows per-user HKCU Run entry. No administrator account required for the agent.
 - **Scoped API.** Random 256-bit bearer key, POST-only display action, exact Host/origin validation, same-subnet restriction, request timeouts, rate limiting, no arbitrary shell command endpoint.
@@ -77,16 +97,15 @@ This creates a program- and port-specific rule scoped to Private networks and Lo
 
 **Windows signing limitation:** Apple provides the signing CLI on macOS, not Windows. The installer cannot honestly mint a new signed, personalized iOS file on Windows without a Mac signer. Instead, it serves the already-signed LAN or Tailscale template selected at install time, plus copyable values for the two native import questions. You will not be asked to choose the transport again. No external signing service is required. Generic templates are included in the repository.
 
-### iPhone
+### iPhone — one control for everything
 
-1. Keep the phone on the same trusted Wi-Fi as the computer.
-2. Scan the CLI QR code. Open the private local page in Safari.
-3. Tap **Add to Shortcuts**. If Safari downloads the file, open it in Files and confirm **Add Shortcut** in the Shortcuts app.
-4. For a generic template, paste the complete API URL and Authorization value shown on the pairing page. A personalized shortcut already has both.
-5. On first run, grant local-network/network-request permission if iOS asks.
-6. In Shortcuts, choose **Add to Home Screen**. Optionally use the pairing page to export the vector icon as a Home Screen image.
+1. Connect the phone to the same trusted Wi-Fi (or selected tailnet).
+2. Scan the installer QR and choose **Open DozeDesk**. The browser pairs once; no manual API key entry.
+3. In DozeDesk, tap **•••** → **Get Control Center shortcut**, open the downloaded signed file, and confirm **Add Shortcut**. If using the generic template, paste the panel URL once.
+4. Open iPhone Control Center → Add a Control → Shortcut → DozeDesk. One entry opens the entire remote. Adding a Home Screen web app is optional.
+5. Keep the existing **Screen Off** shortcut if you want immediate display sleep without opening the panel.
 
-A browser cannot bypass Apple's import/permission confirmations. See [iPhone setup](docs/IOS.md).
+The original legacy shortcut remains available on the initial pairing page. Its generic version still asks for URL and Authorization; this is not required for browser pairing. Apple's import and permission confirmations cannot be bypassed. See [DozeDesk setup](docs/DOZEDESK.md) and [legacy iPhone setup](docs/IOS.md).
 
 ## CLI reference
 
@@ -98,6 +117,8 @@ A browser cannot bypass Apple's import/permission confirmations. See [iPhone set
 | `screenoff install --mode both` | Provide separate LAN and Tailscale shortcuts |
 | `screenoff install --lan-ip 192.168.1.10 --port 18745` | Override the detected private address/port |
 | `screenoff pair` | New 15-minute QR and generic shortcut |
+| `screenoff remote pair [--personalized]` | Pair the DozeDesk browser (optional URL-only signed launcher on Mac) |
+| `screenoff remote devices` | List paired browser devices and permissions |
 | `screenoff pair --personalized` | New preconfigured shortcut on macOS |
 | `screenoff status` / `screenoff doctor` | Read-only connectivity and configuration checks |
 | `screenoff uninstall` | Stop agent, remove autostart, retain configuration |
@@ -108,16 +129,18 @@ macOS installs the CLI at `~/.local/bin/screenoff`. If that directory is not in 
 
 Run the same one-command installer to update. Existing configuration (transport, address, port and key) is preserved by default, and no new pairing link is required. To reconfigure, explicitly run `screenoff install --mode lan` or another mode. Both bootstraps resolve the latest regular release once and then use its exact tag for all downloads; explicit `--version` (macOS) or `-Version` (Windows) remains available for manual rollback.
 
-The pairing link expires after 15 minutes. Run `screenoff pair` to replace it. The imported shortcut is not time-limited.
+The legacy pairing link expires after 15 minutes; the separate DozeDesk browser invitation expires after ten minutes and is single-use. Run `screenoff pair` to replace it. The imported shortcut is not time-limited.
 
-## Why ScreenOff?
+## Why DozeDesk?
 
-Local-first control without a general-purpose remote shell, external relay or idle macOS application process. Cold HTTP activation measured 37–43 ms on an M4 Mac mini; physical panel behavior and other machines require separate validation.
+Local-first control without a general-purpose remote shell, external relay or idle macOS application process when no timer is pending. The v0.2 baseline cold HTTP activation measured 37–43 ms on an M4 Mac mini; physical panel behavior and other machines require separate validation.
 
 ![Measured memory footprint](docs/engineering/memory-footprint.svg)
 
 ## Engineering evidence
 
+- [DozeDesk architecture and safety decisions](docs/engineering/dozedesk-architecture.md)
+- [Actual mobile browser integration evidence](docs/evidence/dozedesk-browser-macos.json)
 - [Architecture decision, measured resource use, and activation validation](docs/engineering/socket-activation.md)
 - [Raw activation evidence](docs/evidence/activation-macos.json)
 
@@ -145,12 +168,15 @@ The LAN shortcut contains only the HTTP request and a no-output action. It never
 | POST | /sleep | Bearer key | Requests display sleep |
 | GET | /p/<pair-code> | Expiring pairing capability | Pairing UI |
 | GET | /p/<pair-code>/download/lan | Expiring pairing capability | Signed LAN shortcut |
+| POST | /remote/api/pair | Single-use invitation + same-origin | Pair browser |
+| GET | /remote/api/state | Scoped device cookie | Real capabilities and state |
+| POST | /remote/api/action | Scoped device cookie + same-origin | Fixed typed control actions |
 
-`/sleep` returns success when the native command accepts the request, not proof the physical display has gone dark. The operating system or input activity can wake the display again. Other API paths never execute commands.
+`/sleep` returns success when the native command accepts the request, not proof the physical display has gone dark. The operating system or input activity can wake the display again. DozeDesk uses separate browser authorization and allowlisted actions; the old key cannot call them.
 
 ## Security model
 
-Designed for a trusted home or office LAN or a private Tailscale network. On macOS, launchd binds only the configured private addresses and hands their sockets to the temporary worker; on Windows the agent binds those addresses itself. Both check the remote subnet and accept only an authenticated fixed display action. LAN HTTP is not encrypted; do not use on untrusted Wi-Fi or expose to the internet. Prefer Tailscale when you need transport encryption or remote access. No UPnP, public tunnel or SSH is enabled. Keep the pairing link and key private. [Full security notes](docs/SECURITY.md).
+Designed for a trusted home or office LAN or a private Tailscale network. On macOS, launchd binds only the configured private addresses and hands their sockets to the temporary worker; on Windows the agent binds those addresses itself. Both check the remote subnet and accept only authenticated allowlisted actions. LAN HTTP is not encrypted; do not use on untrusted Wi-Fi or expose to the internet. Prefer Tailscale when you need transport encryption or remote access. No UPnP, public tunnel or SSH is enabled. Keep the pairing link and key private. [Full security notes](docs/SECURITY.md).
 
 ## Troubleshooting
 
@@ -166,7 +192,7 @@ Designed for a trusted home or office LAN or a private Tailscale network. On mac
 | Windows does not turn off monitor | Ensure an interactive signed-in desktop, correct display driver, supported monitor power behavior |
 | No display after wake | Move the mouse or press a key; ScreenOff does not power down the computer |
 
-ScreenOff never changes system sleep timers, prevents sleep, or guarantees video/audio continuation. Your existing power settings still apply.
+DozeDesk never changes system sleep policy, prevents whole-system sleep, or guarantees video/audio continuation. Your existing power settings still apply.
 
 ## Source layout
 
