@@ -1,6 +1,6 @@
 # ADR — Viewing presets and adaptive brightness
 
-**Status:** implemented in v0.4.0. Target: primary display, not a multi-monitor manager.
+**Status:** historical implementation in v0.4.0, superseded by the [v0.4.1 shared-display ADR](brightness-v0.4.1.md). Target: primary display, not a multi-monitor manager.
 
 ## Motivation and alternatives
 

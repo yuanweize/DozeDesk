@@ -1,6 +1,12 @@
 # Performance and resource footprint
 
-**Latest installed build: v0.4.0, Go 1.26.12.** M4 Mac mini, macOS 27.0.1. Actual full-state worker with CoreGraphics fallback and same-value audio verification: 8,129 KiB (7.94 MiB) physical footprint, 17,440 KiB RSS, 0.4% instantaneous CPU, 9,457,250-byte binary. Brightness persisted without phone requests and worker exit after restoration passed separately. This is a single resource sample, not a repeat of the older latency benchmark.
+**Current v0.4.1 passive-session measurement.** Apple M4 Mac mini, macOS 27.0.1. After real external-writer and custom-preset tests, the single passive gamma worker measured 13.0M physical footprint and 22,592 KiB RSS. A later passive sample measured 13.1M physical footprint and 0.0% instantaneous CPU. Binary: 9,474,146 bytes. These are individual samples, not controlled workload or all-day averages. The worker is retained after a native gamma write to prevent macOS resetting external adjustments on process exit. Read-only/hardware-only sessions retain idle exit.
+
+[Raw v0.4.1 resource evidence](../evidence/dozedesk-v0.4.1-resources.json) · [Shared display ADR](brightness-v0.4.1.md)
+
+## Historical v0.4.0 sample
+
+**v0.4.0, Go 1.26.12 (historical).** M4 Mac mini, macOS 27.0.1. Actual full-state worker with CoreGraphics fallback and same-value audio verification: 8,129 KiB (7.94 MiB) physical footprint, 17,440 KiB RSS, 0.4% instantaneous CPU, 9,457,250-byte binary. Brightness persisted without phone requests and worker exit after restoration passed separately. This is a single resource sample, not a repeat of the older latency benchmark.
 
 [Raw v0.4.0 resource sample](../evidence/dozedesk-v0.4.0-resources.json) · [Actual brightness evidence](../evidence/dozedesk-v0.4.0-brightness.json)
 
@@ -25,11 +31,11 @@ The following previously collected multi-cycle results remain version-specific. 
 
 ## What changes with the workload?
 
-A legacy health request starts a small worker. Full state reads invoke the OS audio/brightness adapters and have a higher latency. When the panel is visible, polling every 15 seconds normally keeps the same worker active. Once the panel stops polling and no pending timer or software dim remains, the worker exits. A pending timer or active software dim intentionally keeps one worker active; no second process or persistent WebSocket is required.
+A legacy health request starts a small worker. Full state reads invoke the OS audio/brightness adapters and have a higher latency. When the panel is visible, polling every 15 seconds normally keeps the same worker active. For v0.4.1, once the panel stops polling and no pending timer or native gamma session exists, the worker exits. A pending timer or gamma session intentionally keeps one worker active; no second process or persistent WebSocket is required.
 
 ## Reproduce
 
-On an installed and paired-capable Mac with no active timer or other remote client using the panel:
+On an installed and paired-capable Mac with no active timer, prior gamma writes in the current worker session, or other remote client using the panel:
 
 ```bash
 python3 scripts/benchmark-macos.py

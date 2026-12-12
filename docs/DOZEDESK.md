@@ -1,6 +1,6 @@
 # DozeDesk — capabilities and daily use
 
-**Current release: v0.4.0.** [Documentation](README.md) · [iPhone guide](IOS.md) · [Operations](OPERATIONS.md)
+**Current release: v0.4.1.** [Documentation](README.md) · [iPhone guide](IOS.md) · [Operations](OPERATIONS.md)
 
 DozeDesk (formerly ScreenOff) is the local-first bedside remote. Since 0.3.1 the canonical repository, executable, package and application state use DozeDesk. Existing /sleep endpoint, browser cookies, device grants and network configuration are preserved on migration.
 
@@ -26,16 +26,18 @@ The panel URL is permanent while the computer address stays unchanged. A QR invi
 | System volume and mute | Native Standard Additions, no third-party dependency; output must be adjustable | Native Core Audio endpoint, x64 absolute volume; ARM64 mute/read only until scalar ABI is validated |
 | Brightness | Primary display: optional m1ddc DDC first, CoreGraphics software dimming fallback | Native DXVA2 DDC, unambiguous supported primary monitor only |
 | Media | Opt-in Spotify/Music when running; macOS automation permission may be needed | Opt-in global play/pause, next/previous key requests; no player state |
-| Normal / Movie / Night movie | 100% / 45% / 20%; Night movie caps volume at 25% | Same presets when brightness is supported |
+| Normal / Movie / Night movie | Configurable defaults 100% / 45% / 20%; Night movie defaults to volume cap 25% | Same configurable presets when brightness is supported |
 | Good night | Mute and display sleep; explicit pause of supported running app only if media enabled | Mute and display sleep, never toggle a possibly paused player |
 | Sleep timer | Persistent timer; same worker remains active while pending | Persistent timer in existing single agent |
 | Full system sleep, shutdown, unlock, arbitrary commands | Not included | Not included |
 
 The slider reflects the actual selected backend. Hardware DDC requires a compatible display/connection and optional m1ddc installation on Apple Silicon (`brew install m1ddc`). macOS can instead use public CoreGraphics color tables, 15–100%, without another installed tool. Software 100% restores the original table; it is not maximum hardware backlight. Software dimming may affect color/HDR. Inactive/asleep/mirrored or unsupported displays are not forced. Only the primary display is targeted.
 
-Viewing presets never request display sleep or media actions. Normal and Movie leave audio unchanged; Night movie dims first and caps existing volume without raising it or changing mute. Partial outcomes are reported. Good Night and Screen Off remain separate explicit end-of-session actions.
+Viewing presets never request display sleep or media actions. Default Normal and Movie leave audio unchanged; Night movie dims first and caps volume at 25%. Each viewing preset can keep, cap or set volume; only explicit Set may raise it. All preserve mute and playback. Partial outcomes are reported. Good Night and Screen Off remain separate explicit end-of-session actions.
 
-See [brightness implementation and actual evidence](engineering/brightness-v0.4.0.md).
+Settings chooses Auto (prefer hardware, then software), Hardware or Software. Unavailable explicit methods do not silently substitute another method. Saving per-browser preferences never writes brightness or audio. A hardware write does not clear a software effect; Release DozeDesk dimming is separate. A later external color-table edit relinquishes DozeDesk ownership; only the next explicit user adjustment adopts the current table as its baseline. Software percentages are relative to that baseline, not a universal absolute backlight percentage.
+
+See [shared-display engineering](engineering/brightness-v0.4.1.md).
 
 Plex/IINA/other app-specific controls, actual media metadata, audio device switching, multi-display configuration, wake-on-LAN and HTTPS service-worker PWA are deferred [roadmap items](ROADMAP.md), not simulated capabilities. The mobile UI is an ordinary local web application; offline control is not possible.
 
@@ -62,7 +64,7 @@ The task is claimed before any action, so a crash after claim may cause a partia
 
 ## Network and privacy
 
-No account, cloud relay, analytics, external JavaScript or mobile app. The same Go binary serves the embedded HTML/CSS/JS. On macOS, closed/backgrounded panel stops network polling; after its idle grace, no extra DozeDesk worker remains unless a timer is pending or software dimming is active. Local HTTP is not encrypted. Use a trusted LAN or private encrypted Tailscale connection; do not port-forward this service. Browser cookie is host-only, HttpOnly, SameSite=Strict, scoped to /remote/. In HTTP mode it cannot use Secure cookies. Exact Host/subnet/origin validation and a fixed mutation header prevent ordinary browser cross-origin attacks; they do not prevent network sniffing on an untrusted LAN. See [security details](SECURITY.md).
+No account, cloud relay, analytics, external JavaScript or mobile app. The same Go binary serves the embedded HTML/CSS/JS. On macOS, closed/backgrounded panel stops network polling; after its idle grace, no extra DozeDesk worker remains unless a timer is pending or a native software-dimming session has begun. Local HTTP is not encrypted. Use a trusted LAN or private encrypted Tailscale connection; do not port-forward this service. Browser cookie is host-only, HttpOnly, SameSite=Strict, scoped to /remote/. In HTTP mode it cannot use Secure cookies. Exact Host/subnet/origin validation and a fixed mutation header prevent ordinary browser cross-origin attacks; they do not prevent network sniffing on an untrusted LAN. See [security details](SECURITY.md).
 
 ## Verification
 

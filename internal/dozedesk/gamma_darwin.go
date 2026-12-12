@@ -2,8 +2,9 @@ package dozedesk
 
 // CoreGraphics is the public macOS software-dimming fallback. Preserve the
 // existing per-channel color table rather than replacing it with a linear ramp.
-// On macOS 27 the table reverts when its owning process exits. Retain the
-// existing worker only while an explicitly requested software dim is active.
+// On macOS 27 even a newer external gamma table can revert when a previous
+// writer exits. After the first native gamma write, retain this same worker
+// for the login/service session, without replay or reconciliation writes.
 import (
 	"errors"
 	"fmt"
@@ -36,8 +37,11 @@ type gammaAPI struct {
 var gammaOnce sync.Once
 var gamma gammaAPI
 var gammaErr error
-var softwareLease atomic.Bool
-var leaseChecked time.Time // guarded by the agent action mutex
+
+// These keys identify writes by this worker, not a stale disk journal from
+// another process. Access to the map is serialized by the agent action mutex.
+var gammaSessionLease atomic.Bool
+var gammaSessionKeys = make(map[string]bool)
 
 func loadGamma() error {
 	gammaOnce.Do(func() {
@@ -199,23 +203,53 @@ func matchingGamma(p, key string, t gammaTable) (gammaRecord, bool) {
 	}
 	return gammaRecord{}, false
 }
-func softwareBrightness() (int, bool, error) {
+
+// Identify external changes for honest UI feedback; never reapply an old dim.
+// The exact original table is a clean baseline (e.g. after process exit).
+func gammaConflict(p, key string, t gammaTable) bool {
+	info, e := os.Stat(p)
+	if os.IsNotExist(e) {
+		return false
+	}
+	if e != nil || info.Size() > 512*1024 {
+		return true
+	}
+	var rec gammaRecord
+	if readJSON(p, &rec) != nil || rec.Identity != key || !validGamma(rec.Base) {
+		return true
+	}
+	if sameGamma(t, rec.Base) {
+		return false
+	}
+	_, ok := matchingGamma(p, key, t)
+	return !ok
+}
+func inspectSoftwareBrightness() (int, bool, bool, error) {
 	_, key, t, e := mainGamma()
 	if e != nil {
-		return 0, false, e
+		return 0, false, false, e
 	}
 	p, e := gammaFile(key)
 	if e != nil {
-		return 0, false, e
+		return 0, false, false, e
 	}
-	if rec, ok := matchingGamma(p, key, t); ok {
-		softwareLease.Store(true)
-		return rec.Percent, true, nil
+	if rec, ok := matchingGamma(p, key, t); ok && gammaSessionKeys[key] {
+		return rec.Percent, true, false, nil
 	}
-	softwareLease.Store(false)
-	// Relative to current system calibration; an external change invalidates
-	// the old baseline. Never overwrite another app's new color table blindly.
-	return 100, false, nil
+	// Once an external edit is observed, drop ownership even if that tool
+	// later happens to select the same numerical value.
+	delete(gammaSessionKeys, key)
+	_, staleMatch := matchingGamma(p, key, t)
+	return 100, false, gammaConflict(p, key, t) || staleMatch, nil
+
+}
+
+// Use a retained baseline only if the live table is still ours.
+func gammaBaseline(p, key string, current gammaTable) (gammaTable, int, bool) {
+	if rec, ok := matchingGamma(p, key, current); ok {
+		return rec.Base, rec.Percent, true
+	}
+	return current, 100, false
 }
 func setSoftwareBrightness(v int) error {
 	if v < 15 || v > 100 {
@@ -229,19 +263,24 @@ func setSoftwareBrightness(v int) error {
 	if e != nil {
 		return e
 	}
-	base := current
-	prior := 100
-	if rec, ok := matchingGamma(p, key, current); ok {
-		base = rec.Base
-		prior = rec.Percent
-	} else if v == 100 {
-		softwareLease.Store(false)
+	// External changes are authoritative. An explicit new command uses the
+	// current table as its baseline; a read or lease check never applies it.
+
+	base, prior, owned := current, 100, false
+	if gammaSessionKeys[key] {
+		base, prior, owned = gammaBaseline(p, key, current)
+	}
+	if !owned {
+		delete(gammaSessionKeys, key)
+	}
+	if !owned && v == 100 {
 		if e = os.Remove(p); e != nil && !os.IsNotExist(e) {
 			return e
 		}
 		_ = os.Remove(filepath.Dir(p))
 		return nil
 	}
+
 	target := scaleGamma(base, v)
 	// Refuse to alter already very dark or invalid tables.
 	if !validGamma(target) {
@@ -252,15 +291,20 @@ func setSoftwareBrightness(v int) error {
 	if e = canStoreGamma(p); e != nil {
 		return e
 	}
-	if e = writeJSON(p, gammaRecord{Identity: key, Base: base, Applied: target, Percent: v, PriorPercent: prior}); e != nil {
-		return e
-	}
 
 	// Recheck identity and current table immediately before the mutation.
 	id2, key2, now, e := mainGamma()
 	if e != nil || id2 != id || key2 != key || !sameGamma(current, now) {
 		return errors.New("display changed before dimming")
 	}
+	if e = writeJSON(p, gammaRecord{Identity: key, Base: base, Applied: target, Percent: v, PriorPercent: prior}); e != nil {
+		return e
+	}
+
+	// Even a failed native write may have side effects. Keep the existing
+	// process alive from this point; do not let OS exit reset another app.
+	gammaSessionLease.Store(true)
+	gammaSessionKeys[key] = true
 	if rc := gamma.set(id, uint32(len(target.R)), &target.R[0], &target.G[0], &target.B[0]); rc != 0 {
 		return fmt.Errorf("gamma write failed: %d", rc)
 	}
@@ -268,9 +312,8 @@ func setSoftwareBrightness(v int) error {
 	if e != nil || !sameGamma(actual, target) {
 		return errors.New("software dimming readback did not match")
 	}
-	softwareLease.Store(v < 100)
-	leaseChecked = time.Now()
 	if v == 100 {
+		delete(gammaSessionKeys, key)
 		if e = os.Remove(p); e != nil && !os.IsNotExist(e) {
 			return e
 		}
@@ -279,85 +322,22 @@ func setSoftwareBrightness(v int) error {
 	return nil
 }
 
-// Called only after the service has stopped; preserve state if the display
-// is asleep/unavailable so a later retry can restore the original calibration.
+// A separate CLI process cannot establish ownership after the agent has
+// stopped. Never write a color table during uninstall. Only discard private
+// metadata; macOS may already have restored the system table on process exit.
 func restoreOwnedBrightness() error {
 	folder, e := gammaFolder()
 	if e != nil {
 		return e
 	}
-	entries, e := os.ReadDir(folder)
-	if os.IsNotExist(e) {
-		return nil
-	}
-	if e != nil {
-		return e
-	}
-	if len(entries) == 0 {
-		return nil
-	}
-	_, key, t, e := mainGamma()
-	if e != nil {
-		return e
-	}
-	p, e := gammaFile(key)
-	if e != nil {
-		return e
-	}
-	if _, ok := matchingGamma(p, key, t); ok {
-		if e = setSoftwareBrightness(100); e != nil {
-			return e
-		}
-	} else if _, e = os.Stat(p); e == nil {
-		// Current calibration changed externally; do not overwrite it.
-		if e = os.Remove(p); e != nil {
-			return e
-		}
-	} else if !os.IsNotExist(e) {
-		return e
-	}
-	entries, e = os.ReadDir(folder)
-	if os.IsNotExist(e) {
-		return nil
-	}
-	if e != nil {
-		return e
-	}
-	if len(entries) > 0 {
-		return errors.New("saved calibration for another display remains; reconnect it as primary and restore before uninstall")
-	}
-	return os.Remove(folder)
+	return os.RemoveAll(folder)
 }
 
-// No permanent helper or power assertion. A dimmed, awake display needs
-// this same worker alive. Recheck only when idle, and stop retaining it if
-// the OS/display/another app changes the table. On a crash, upgrade or
-// screen sleep the OS may restore calibration; never auto-darken on boot.
-func (a *agent) displayLeasePending(now time.Time) bool {
-	if a.remote != nil || !softwareLease.Load() {
-		return false
-	}
-	if !a.mu.TryLock() {
-		return true
-	}
-	defer a.mu.Unlock()
-	if now.Sub(leaseChecked) < 3*time.Second {
-		return true
-	}
-	leaseChecked = now
-	_, key, t, e := mainGamma()
-	if e != nil {
-		softwareLease.Store(false)
-		return false
-	}
-	p, e := gammaFile(key)
-	if e != nil {
-		softwareLease.Store(false)
-		return false
-	}
-	if _, ok := matchingGamma(p, key, t); ok {
-		return true
-	}
-	softwareLease.Store(false)
-	return false
+// A gamma writer exiting can reset even another application's later table.
+// This was reproduced on the actual Mac. Retain the single existing worker
+// after any native gamma write until an explicit service stop/login end.
+// Hardware-only and read-only sessions retain normal socket-activated idle
+// exit. No polling, gamma writes, or power assertions are added by this lease.
+func (a *agent) displayLeasePending(_ time.Time) bool {
+	return a.remote == nil && gammaSessionLease.Load()
 }

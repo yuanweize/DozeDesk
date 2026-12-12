@@ -1,0 +1,19 @@
+{
+  "version": "0.4.1",
+  "host": "Apple M4 Mac mini",
+  "os": "27.0.1",
+  "workload": "after real shared gamma and custom preset tests; software released; single passive worker",
+  "rss_kib": 22592,
+  "cpu_percent_snapshot": 1.9,
+  "cpu_time": "0:00.42",
+  "Physical footprint": "13.0M",
+  "Physical footprint (peak)": "13.6M",
+  "binary_bytes": 9474146,
+  "settled_passive_snapshot": {
+    "rss_kib": 20848,
+    "cpu_percent_snapshot": 0.0,
+    "cpu_time": "0:00.46",
+    "Physical footprint": "13.1M",
+    "Physical footprint (peak)": "13.6M"
+  }
+}

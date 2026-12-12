@@ -1,0 +1,9 @@
+{
+  "version": "0.4.1",
+  "real_custom_movie_target": 87,
+  "actual_readback": 87,
+  "save_without_native_effects": true,
+  "volume_unchanged": true,
+  "restored": 100,
+  "sleep_or_media_effects": false
+}

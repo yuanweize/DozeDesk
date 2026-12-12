@@ -2,6 +2,14 @@
 
 > Entries describe their original releases. For current behavior see the [documentation index](docs/README.md).
 
+## 0.4.1 — Configurable presets and shared-display safety
+
+- Per-device Auto/Hardware/Software selection based on live capability; Auto prefers hardware. Backend selection and preset saves have no native side effects.
+- Edit all three viewing presets (brightness and keep/cap/set audio policy); no automatic scene reapplication, unmute, media or sleep action.
+- Rebase explicit software adjustments on the current externally changed color table. Only this process may own its matching table; hardware changes never restore software dimming.
+- Retain the single passive worker after a gamma write to prevent the experimentally reproduced macOS process-exit reset of a newer external color table.
+- Compact mobile settings and main layout, clear availability labels, grouped controls and persistent settings drafts. Native and browser regression evidence.
+
 ## 0.4.0 — Viewing modes and macOS brightness fallback
 
 - Add Normal, Movie and Night Movie presets that never request display sleep or media actions; Night Movie limits rather than raises volume.

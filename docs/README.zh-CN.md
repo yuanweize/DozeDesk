@@ -1,6 +1,6 @@
 # DozeDesk 中文使用与维护指南
 
-**当前正式版本：v0.4.0。** 这是为躺在床上看电影、听音乐、准备睡觉设计的轻量电脑遥控器，不是远程桌面。不需要安装独立手机 App，不需要云服务，默认局域网直连。
+**当前正式版本：v0.4.1。** 这是为躺在床上看电影、听音乐、准备睡觉设计的轻量电脑遥控器，不是远程桌面。不需要安装独立手机 App，不需要云服务，默认局域网直连。
 
 [English README](../README.md) · [全部文档](README.md) · [后续路线图](ROADMAP.md)
 
@@ -73,9 +73,9 @@ dozedesk remote revoke ID
 
 ## 运行架构和资源占用
 
-macOS launchd 持有精确绑定的 IPv4 监听 Socket，有请求时启动同一个 Go Worker。网页可见时每 15 秒查询状态；关闭后停止轮询，无待执行定时器及软件调光时空闲约 20 秒自动退出。软件调光期间保留同一个 Worker，恢复后退出；不会开机自动重放调暗。待执行定时器使用 launchd PathState 保留或重新启动同一 Worker。没有第二个定时器进程。Windows 仍在当前登录用户会话中运行一个原生 Agent。
+macOS launchd 持有精确绑定的 IPv4 监听 Socket，有请求时启动同一个 Go Worker。网页可见时每 15 秒查询状态；关闭后停止轮询，只读/硬件调光且无定时器时空闲约 20 秒退出。软件 Gamma 写入后同一 Worker 保持被动至本次服务结束，避免 macOS 退出时覆盖其他程序的最新调光。不重放旧亮度、不自动写入。待执行定时器使用 launchd PathState 保留或重新启动同一 Worker。没有第二个定时器进程。Windows 仍在当前登录用户会话中运行一个原生 Agent。
 
-Apple M4 Mac mini、macOS 27.0.1、v0.4.0 实测：
+历史测量：Apple M4 Mac mini、macOS 27.0.1、v0.4.0：
 
 | 指标 | 实测 |
 | --- | ---: |
@@ -106,7 +106,7 @@ macOS CLI 为 `~/.local/bin/dozedesk`，配置目录为 `~/Library/Application S
 
 v0.3.2 三平台 CI、Windows VM 旧版迁移、macOS 原生 launchd、定时器 Worker 重启恢复、安装包校验及漏洞扫描均已通过。Windows 实体音频/显示器、iPhone 实际导入、DDC 硬件、整机休眠/重启及长期运行仍需要独立验收。未测试能力不标记为通过。详见 [测试报告](engineering/TESTING.md) 与 [完整运维指南](OPERATIONS.md)。
 
-当前 v0.4.0 已扩展观影预设和 macOS 软件亮度，其他新增能力继续按路线图评估。
+当前 v0.4.1 支持可配置观影预设、亮度方式选择和共享显示器安全，其他新增能力继续按路线图评估。
 
 ## 意外黑屏排查
 
@@ -122,3 +122,12 @@ v0.3.3 新增本地关屏事件日志 `display-actions.jsonl` 及上一份轮转
 实际 ASUS PB277 的 DDC 读取失败，软件亮度从 100% → 85% → Movie 45% → 100% 回读成功，手机无请求 22 秒仍保留调光，恢复后 Worker 退出。Movie 不改变音量；Night Movie 的上限逻辑通过模拟测试，实际非静音输出未强制改变音量。Windows 实体硬件及 iPhone 导入仍待实机验证。
 
 Apple 官方分享链接须由 Shortcuts 的 Copy iCloud Link 生成。签名 CLI 不能生成 iCloud 分享 ID。可选本地登记真实链接：`dozedesk remote share-link URL`，清除：`dozedesk remote share-link clear`。没有链接就只显示可靠的文件下载及手动创建方式。详见 [iPhone 指南](IOS.md) 和 [亮度报告](engineering/brightness-v0.4.0.md)。
+
+
+## v0.4.1 亮度与设置
+
+设置选择 Auto（优先硬件）、Hardware 或 Software；仅可用的方式可新选。Normal、Movie、Night Movie 的亮度及音量策略可分别配置：保持、限幅或指定音量。保存只保存当前浏览器的配置，点击场景才执行，不更改静音/播放。外部应用调整 Gamma 后，DozeDesk 不再拥有该色彩表；下一次主动调节使用最新表作为基准。软件 100% 是当前基准，不是绝对背光。硬件调整不自动撤销软件调光。
+
+实际双进程实验发现旧 Gamma 写入者退出可使外部最新调光被 macOS 重置，故本版使用单 Worker 被动会话保留策略，明确停止或升级服务可能触发系统恢复。详见 [共享显示器工程报告](engineering/brightness-v0.4.1.md)。
+
+本次 v0.4.1 被动会话实测 Physical Footprint 13.1M，瞬时 CPU 0.0%。[原始资源证据](evidence/dozedesk-v0.4.1-resources.json)。单次采样，非长期平均。

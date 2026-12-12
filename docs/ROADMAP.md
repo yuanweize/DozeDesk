@@ -1,8 +1,8 @@
 # Development freeze and future roadmap
 
-## Current release boundary: 0.4.0
+## Current release boundary: 0.4.1
 
-v0.4.0 adds three non-sleep viewing presets, macOS CoreGraphics software dimming and optional official Apple share-link registration. Further feature work requires a measured benefit and appropriate hardware/permission validation. Do not silently enable extra control permissions or install optional adapters.
+v0.4.1 adds per-device configurable viewing presets, explicit backend selection and passive gamma-session coexistence. Further feature work requires a measured benefit and appropriate hardware/permission validation. Do not silently enable extra control permissions or install optional adapters.
 
 ## Deferred (not committed to a schedule)
 
@@ -13,6 +13,6 @@ v0.4.0 adds three non-sleep viewing presets, macOS CoreGraphics software dimming
 - Optional HTTPS transport, discovery/address change handling, Home Assistant integration and additional scenes.
 - Physical system sleep/reboot timer behavior; no wake lock or wake promise.
 
-Each future change needs a measured benefit, real capability checks, a security review and reproducible evidence. Keep the Go binary and zero-worker macOS idle architecture when there is no active software dim or timer. No arbitrary shell, unlock, file management or full remote desktop by default.
+Each future change needs a measured benefit, real capability checks, a security review and reproducible evidence. Keep the Go binary and zero-worker macOS idle architecture for read-only/hardware-only sessions without a timer. No arbitrary shell, unlock, file management or full remote desktop by default.
 
 See [current support matrix](DOZEDESK.md), [architecture](engineering/dozedesk-architecture.md), [acceptance boundaries](engineering/TESTING.md) and [current performance](engineering/performance.md). Deferred items are not implemented or scheduled.

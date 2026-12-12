@@ -1,6 +1,6 @@
 # Contributing to DozeDesk
 
-Current baseline v0.4.0. The current feature boundary includes viewing presets and conditional software dimming; maintenance, correctness, security and documentation are welcome. New feature proposals belong in the [roadmap](docs/ROADMAP.md), not silently enabled controls.
+Current baseline v0.4.1. The current feature boundary includes viewing presets and software dimming and passive shared-display session safety; maintenance, correctness, security and documentation are welcome. New feature proposals belong in the [roadmap](docs/ROADMAP.md), not silently enabled controls.
 
 ## Before changing code
 

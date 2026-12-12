@@ -57,7 +57,7 @@ func ddcPath() string {
 }
 
 var ddcFailedUntil time.Time
-var ddcFailedID uint32
+var ddcFailedKey string
 var ddcProbe struct {
 	key        string
 	value, max int
@@ -83,48 +83,69 @@ func hardwareBrightness() (int, int, uint32, error) {
 	if id == 0 || gamma.active(id) == 0 || gamma.asleep(id) != 0 || gamma.mirrored(id) != 0 {
 		return 0, 0, 0, errors.New("display unavailable")
 	}
-	if id == ddcFailedID && time.Now().Before(ddcFailedUntil) {
+	key, e := gammaIdentity(id)
+	if e != nil {
+		return 0, 0, 0, e
+	}
+	if key == ddcFailedKey && time.Now().Before(ddcFailedUntil) {
 		return 0, 0, 0, errors.New("DDC temporarily unavailable")
 	}
 	fail := func(e error) (int, int, uint32, error) {
-		ddcFailedID = id
+		ddcFailedKey = key
 		ddcFailedUntil = time.Now().Add(60 * time.Second)
 		return 0, 0, 0, e
 	}
-	key, e := gammaIdentity(id)
-	if e != nil {
-		return fail(e)
-	}
-	if ddcProbe.key == key && time.Since(ddcProbe.at) < 500*time.Millisecond {
-		return ddcProbe.value, ddcProbe.max, id, nil
-	}
+
 	v, e := ddcValue(p, id, "get")
 	if e != nil {
 		return fail(e)
 	}
-	max, e := ddcValue(p, id, "max")
+	max := ddcProbe.max
+	if ddcProbe.key != key || time.Since(ddcProbe.at) > 30*time.Second {
+		max, e = ddcValue(p, id, "max")
+		ddcProbe.at = time.Now()
+	}
 	if e != nil || max <= 0 || max > 65535 || v < 0 || v > max {
 		return fail(errors.New("invalid DDC range"))
 	}
 	ddcProbe.key = key
 	ddcProbe.value = v
 	ddcProbe.max = max
-	ddcProbe.at = time.Now()
 	return v, max, id, nil
 }
-func readBrightnessInfo() (int, string, error) {
-	// If software dimming is currently active, stay on that backend until restored.
-	sw, active, se := softwareBrightness()
-	if se == nil && active {
-		return sw, "software", nil
+
+var monitorControlCache struct {
+	until   time.Time
+	running bool
+}
+
+func monitorControlRunning() bool {
+	if time.Now().Before(monitorControlCache.until) {
+		return monitorControlCache.running
+	}
+	_, e := runFixed("/usr/bin/pgrep", "-x", "MonitorControl")
+	monitorControlCache.running = e == nil
+	monitorControlCache.until = time.Now().Add(20 * time.Second)
+	return monitorControlCache.running
+}
+func nativeBrightnessCapabilities() brightnessCapabilities {
+	c := brightnessCapabilities{MonitorControl: monitorControlRunning(), SoftwareSession: gammaSessionLease.Load()}
+	if sw, active, conflict, e := inspectSoftwareBrightness(); e == nil {
+		c.Software = intPtr(sw)
+		c.SoftwareActive = active
+		c.Conflict = conflict
 	}
 	if v, max, _, e := hardwareBrightness(); e == nil {
-		return (v*100 + max/2) / max, "hardware", nil
+		c.Hardware = intPtr((v*100 + max/2) / max)
 	}
-	if se == nil {
-		return sw, "software", nil
+	return c
+}
+func readBrightnessInfo() (int, string, error) {
+	v, k := nativeBrightnessCapabilities().selectMethod("auto")
+	if v == nil {
+		return 0, "", errors.New("brightness unavailable")
 	}
-	return 0, "", se
+	return *v, k, nil
 }
 func readBrightness() (int, error) { v, _, e := readBrightnessInfo(); return v, e }
 func setBrightness(v int) error {
@@ -132,15 +153,26 @@ func setBrightness(v int) error {
 	if e != nil {
 		return e
 	}
+	return setNativeBrightness(kind, v)
+}
+func setNativeBrightness(kind string, v int) error {
 	if kind == "software" {
 		return setSoftwareBrightness(v)
+	}
+	if kind != "hardware" || v < 5 || v > 100 {
+		return errors.New("invalid hardware brightness")
 	}
 	_, max, id, e := hardwareBrightness()
 	if e != nil {
 		return e
 	}
+	key, e := gammaIdentity(id)
+	if e != nil {
+		return e
+	}
 	ddcProbe.at = time.Time{}
-	if gamma.main() != id || gamma.active(id) == 0 || gamma.asleep(id) != 0 {
+	nowKey, e := gammaIdentity(gamma.main())
+	if e != nil || nowKey != key || gamma.main() != id || gamma.active(id) == 0 || gamma.asleep(id) != 0 || gamma.mirrored(id) != 0 {
 		return errors.New("display changed before DDC write")
 	}
 	_, e = runFixed(ddcPath(), "display", fmt.Sprintf("id=%d", id), "set", "luminance", strconv.Itoa((max*v+50)/100))
@@ -151,8 +183,12 @@ func setBrightness(v int) error {
 	if e != nil || actual != (max*v+50)/100 {
 		return errors.New("DDC brightness readback mismatch")
 	}
+	// Hardware and software are independent. Changing hardware brightness
+	// must never silently restore or overwrite an existing gamma adjustment.
+
 	return nil
 }
+func releaseNativeBrightness() error { return setSoftwareBrightness(100) }
 func mediaPlayer() string {
 	// pgrep does not launch a player or trigger automation permissions.
 	for _, p := range []string{"Spotify", "Music"} {

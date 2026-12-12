@@ -23,10 +23,10 @@
  </div>
  <section class="surface scene-panel"><div class="section-head"><h2>Viewing modes</h2><span class="quiet">Screen stays on</span></div>
  <div class="viewing-modes">
- <button data-action="scene.normal" class="view-mode"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg><strong>Normal</strong><span>100%</span></button>
- <button data-action="scene.movie" class="view-mode"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg><strong>Movie</strong><span>45%</span></button>
- <button data-action="scene.nightmovie" class="view-mode"><svg viewBox="0 0 24 24"><path d="M20 15.5A9 9 0 0 1 8.5 4 9 9 0 1 0 20 15.5z"/><path d="M17 3v4m-2-2h4"/></svg><strong>Night movie</strong><span>20% · quiet</span></button>
- </div><p id="scene-note" class="small">Night movie caps volume at 25%, without changing mute or playback.</p></section>
+ <button data-action="scene.normal" class="view-mode"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg><strong>Normal</strong><span id="summary-normal">100%</span></button>
+ <button data-action="scene.movie" class="view-mode"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg><strong>Movie</strong><span id="summary-movie">45%</span></button>
+ <button data-action="scene.nightmovie" class="view-mode"><svg viewBox="0 0 24 24"><path d="M20 15.5A9 9 0 0 1 8.5 4 9 9 0 1 0 20 15.5z"/><path d="M17 3v4m-2-2h4"/></svg><strong>Night movie</strong><span id="summary-nightmovie">20% · quiet</span></button>
+ </div><p id="scene-note" class="small">Adjust presets in Settings.</p></section>
  <div class="end-label">Finish watching</div>
  <div class="quick-actions">
   <button class="surface action-tile" data-action="display.off"><svg viewBox="0 0 24 24"><path d="M4 4h16v12H4zM8 20h8M12 16v4M3 3l18 18"/></svg><strong>Screen off</strong><span>Display sleep only</span></button>
@@ -34,17 +34,38 @@
  </div>
  <section class="surface timer"><div class="section-head"><div class="with-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13V9m0 0 3 2M9 2h6m-3 0v3"/></svg><h2>Sleep timer</h2></div><span id="timer-state" class="quiet">Off</span></div><p class="small">Good night after the time you choose. Your phone can disconnect.</p><div class="presets"><button data-minutes="15">15 min</button><button data-minutes="30">30 min</button><button data-minutes="60">60 min</button><button id="cancel-timer">Cancel</button></div></section>
 </div>
-<dialog id="settings" aria-labelledby="settings-title"><div class="sheet-head"><h2 id="settings-title">Settings</h2><button id="close-settings" class="icon-button" aria-label="Close settings">✕</button></div><div class="sheet-body">
- <section class="settings-group"><h3>One-tap access</h3><p>Use your usual browser for both pairing and opening the remote.</p>
- <a id="icloud-shortcut" class="primary" target="_blank" rel="noopener noreferrer" hidden>Open in Apple Shortcuts</a>
- <a id="shortcut" class="primary" href="/remote/shortcut" download="DozeDesk.shortcut">Download signed shortcut</a>
- <p class="small" id="shortcut-note">Open the signed file in Shortcuts and confirm Add Shortcut.</p>
- <ol class="steps"><li>Open the downloaded file in Files or your browser's Downloads.</li><li>Confirm Add Shortcut.</li><li>In Control Center, add a Shortcut control and select DozeDesk.</li></ol>
- <details><summary>Create it manually instead</summary><p>In Shortcuts, create a shortcut named DozeDesk. Add a URL action, paste the panel URL below, then add Open URLs using the previous action. No download is needed.</p></details>
- <label for="panel-url">Panel URL</label><div class="copy-field"><input readonly id="panel-url"><button id="copy-url" class="secondary">Copy</button></div><p id="copy-status" class="small" role="status"></p>
- <p class="small">Safari also supports Add to Home Screen. A different browser or standalone web app may require separate pairing.</p></section>
- <section class="settings-group"><h3>Permissions</h3><p id="permissions">Display, audio, and sleep timer.</p><details><summary>Advanced media and privacy</summary><p>Media is enabled per device on the computer with <code>dozedesk remote enable-media ID</code>. Local HTTP is not encrypted. Use a trusted network or your private Tailscale tunnel.</p></details></section>
- <div class="settings-version"><span>DozeDesk</span><span id="app-version">—</span></div></div></dialog>
+<dialog id="settings" aria-labelledby="settings-title">
+ <div class="sheet-head"><h2 id="settings-title">Settings</h2><button id="close-settings" class="icon-button" aria-label="Close settings">✕</button></div>
+ <div class="sheet-body">
+  <form id="preferences-form">
+   <section class="settings-group">
+    <h3>Display</h3>
+    <div class="setting-row"><label for="brightness-method">Brightness control</label><select id="brightness-method"><option value="auto">Auto</option><option value="hardware">Hardware</option><option value="software">Software</option></select></div>
+    <p id="method-note" class="small"></p>
+    <button id="release-brightness" type="button" class="text-button" hidden>Release DozeDesk dimming</button>
+    <p id="monitor-note" class="small" hidden>MonitorControl detected. The latest adjustment wins; DozeDesk never reapplies a previous scene.</p>
+   </section>
+   <section class="settings-group">
+    <div class="section-head"><h3>Viewing presets</h3><button id="reset-presets" type="button" class="text-button">Reset</button></div>
+    <div class="preset-edit-row preset-columns" aria-hidden="true"><span>Mode</span><span>Light</span><span>Volume</span><span>Level</span></div><div class="preset-editor" id="preset-editor"></div>
+    <p class="small">Only applied when you tap a preset. Keep, limit or set volume; mute and playback stay unchanged.</p>
+   </section>
+   <div class="save-row"><p id="preferences-status" role="status" class="small">Settings saved on this device.</p><button id="save-preferences" class="primary" type="submit" disabled>Save</button></div>
+  </form>
+  <section class="settings-group access-group">
+   <details id="access-details"><summary>Control Center &amp; shortcuts</summary>
+    <a id="icloud-shortcut" class="primary" target="_blank" rel="noopener noreferrer" hidden>Open in Apple Shortcuts</a>
+    <a id="shortcut" class="secondary shortcut-download" href="/remote/shortcut" download="DozeDesk.shortcut">Download signed shortcut</a>
+    <p class="small" id="shortcut-note">Open the signed file in Shortcuts and confirm Add Shortcut.</p>
+    <p class="small">Add a Shortcut control in Control Center, then choose DozeDesk. Pair and open in the same browser.</p>
+    <details><summary>Manual setup</summary><p class="small">Create a DozeDesk shortcut with URL → Open URLs. Paste the address below.</p></details>
+    <label for="panel-url">Panel URL</label><div class="copy-field"><input readonly id="panel-url"><button id="copy-url" type="button" class="secondary">Copy</button></div><p id="copy-status" class="small" role="status"></p>
+   </details>
+  </section>
+  <section class="settings-group access-group"><details><summary>Permissions &amp; privacy</summary><p id="permissions" class="small">Display, audio, and sleep timer.</p><p class="small">Advanced media is enabled on the computer. Use a trusted LAN or private Tailscale tunnel.</p></details></section>
+  <div class="settings-version"><span>DozeDesk</span><span id="app-version">—</span></div>
+ </div>
+</dialog>
 
 <div id="notice" role="status" aria-live="polite" class="notice" hidden></div>
 <footer>Local connection · No cloud relay</footer>

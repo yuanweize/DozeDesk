@@ -37,19 +37,22 @@ type AudioState struct {
 	Muted  bool `json:"muted"`
 }
 type remoteOps struct {
-	audio          func() (AudioState, error)
-	volume         func(int) error
-	mute           func(bool) error
-	brightness     func() (int, error)
-	brightnessInfo func() (int, string, error)
-	canSetVolume   func() bool
-	setBrightness  func(int) error
-	media          func(string) error
-	mediaAvailable func() bool
+	audio               func() (AudioState, error)
+	volume              func(int) error
+	mute                func(bool) error
+	brightness          func() (int, error)
+	brightnessInfo      func() (int, string, error)
+	brightnessCaps      func() brightnessCapabilities
+	setBrightnessMethod func(string, int) error
+	releaseBrightness   func() error
+	canSetVolume        func() bool
+	setBrightness       func(int) error
+	media               func(string) error
+	mediaAvailable      func() bool
 }
 
 func nativeRemoteOps() *remoteOps {
-	return &remoteOps{audio: readAudio, volume: setAudioVolume, mute: setAudioMute, brightness: readBrightness, brightnessInfo: readBrightnessInfo, canSetVolume: volumeWritable, setBrightness: setBrightness, media: mediaAction, mediaAvailable: mediaAvailable}
+	return &remoteOps{audio: readAudio, volume: setAudioVolume, mute: setAudioMute, brightness: readBrightness, brightnessInfo: readBrightnessInfo, brightnessCaps: nativeBrightnessCapabilities, setBrightnessMethod: setNativeBrightness, releaseBrightness: releaseNativeBrightness, canSetVolume: volumeWritable, setBrightness: setBrightness, media: mediaAction, mediaAvailable: mediaAvailable}
 }
 func digest(s string) string           { d := sha256.Sum256([]byte(s)); return hex.EncodeToString(d[:]) }
 func devicePath(dir, id string) string { return filepath.Join(dir, "remote-devices", id+".json") }
@@ -263,20 +266,47 @@ func (a *agent) remoteHandler(w http.ResponseWriter, r *http.Request, ep Endpoin
 		remoteError(w, 401, "Device revoked")
 		return
 	}
+	prefs := loadPreferences(a.dir, d.ID)
+	if path == "/remote/api/preferences" && r.Method == "POST" {
+		var proposed remotePreferences
+		if decodeRemote(w, r, &proposed) != nil {
+			remoteError(w, 400, "Invalid preferences")
+			return
+		}
+		if e = proposed.validate(); e != nil {
+			remoteError(w, 400, e.Error())
+			return
+		}
+		if proposed.BrightnessMethod != prefs.BrightnessMethod && proposed.BrightnessMethod != "auto" {
+			caps := ops.capabilities()
+			if v, _ := caps.selectMethod(proposed.BrightnessMethod); v == nil {
+				remoteError(w, 409, "Requested brightness method unavailable")
+				return
+			}
+		}
+		if time.Since(a.remoteLast) < 120*time.Millisecond {
+			remoteError(w, 429, "Please retry")
+			return
+		}
+		a.remoteLast = time.Now()
+		if e = writeJSON(preferencesPath(a.dir, d.ID), proposed); e != nil {
+			remoteError(w, 500, "Could not save preferences")
+			return
+		}
+		jsonReply(w, 200, M{"ok": true, "preferences": proposed})
+		return
+	}
 	if path == "/remote/api/state" && r.Method == "GET" {
 		audio, ae := ops.audio()
-		var brightness any
-		kind := ""
-		if b, k, be := ops.getBrightness(); be == nil {
-			brightness = b
-			kind = k
-		}
+		caps := ops.capabilities()
+		brightness, kind := caps.selectMethod(prefs.BrightnessMethod)
+
 		var av any
 		if ae == nil {
 			av = audio
 		}
 		host, _ := os.Hostname()
-		jsonReply(w, 200, M{"ok": true, "host": host, "version": version, "mode": ep.Mode, "audio": av, "brightness": brightness, "brightness_mode": kind, "media": d.Advanced && ops.mediaAvailable(), "advanced": d.Advanced, "icloud_share_url": readShareLink(a.dir), "shortcut_preconfigured": launcherReady(a.dir, ep.URL(a.config.Port)+"/remote/"), "volume_writable": volumeWritable(), "timer": a.timerStatus(d.ID)})
+		jsonReply(w, 200, M{"ok": true, "host": host, "version": version, "mode": ep.Mode, "audio": av, "brightness": brightness, "brightness_mode": kind, "brightness_capabilities": caps, "preferences": prefs, "media": d.Advanced && ops.mediaAvailable(), "advanced": d.Advanced, "icloud_share_url": readShareLink(a.dir), "shortcut_preconfigured": launcherReady(a.dir, ep.URL(a.config.Port)+"/remote/"), "volume_writable": volumeWritable(), "timer": a.timerStatus(d.ID)})
 		return
 	}
 	if path != "/remote/api/action" || r.Method != "POST" {
@@ -287,6 +317,7 @@ func (a *agent) remoteHandler(w http.ResponseWriter, r *http.Request, ep Endpoin
 		Action  string `json:"action"`
 		Value   *int   `json:"value,omitempty"`
 		Enabled *bool  `json:"enabled,omitempty"`
+		Method  string `json:"method,omitempty"`
 	}
 	if decodeRemote(w, r, &input) != nil {
 		remoteError(w, 400, "Invalid action")
@@ -318,14 +349,28 @@ func (a *agent) remoteHandler(w http.ResponseWriter, r *http.Request, ep Endpoin
 			remoteError(w, 400, "Brightness must be 5–100")
 			return
 		}
-		if _, kind, be := ops.getBrightness(); be != nil {
-			remoteError(w, 409, "Brightness unavailable on this display")
+		caps := ops.capabilities()
+		value, kind := caps.selectMethod(prefs.BrightnessMethod)
+		if value == nil {
+			remoteError(w, 409, "Brightness unavailable; select an available method")
 			return
-		} else if kind == "software" && *input.Value < 15 {
+		}
+		if input.Method != "" && input.Method != kind {
+			remoteError(w, 409, "Brightness method changed; refresh and try again")
+			return
+		}
+		if kind == "software" && *input.Value < 15 {
 			remoteError(w, 400, "Software dimming must be 15–100")
 			return
 		}
-		err = ops.setBrightness(*input.Value)
+		err = ops.applyBrightness(kind, *input.Value)
+	case "display.release":
+		if ops.releaseBrightness == nil {
+			remoteError(w, 409, "Software dimming unavailable")
+			return
+		}
+		err = ops.releaseBrightness()
+
 	case "media.toggle", "media.next", "media.previous", "media.pause":
 		if !d.Advanced || !ops.mediaAvailable() {
 			remoteError(w, 403, "Media control not enabled or unavailable")
@@ -333,7 +378,7 @@ func (a *agent) remoteHandler(w http.ResponseWriter, r *http.Request, ep Endpoin
 		}
 		err = ops.media(input.Action)
 	case "scene.normal", "scene.movie", "scene.nightmovie":
-		result := a.viewingScene(ops, input.Action)
+		result := a.viewingScene(ops, input.Action, prefs, input.Method)
 		status := 200
 		if result["ok"] != true {
 			status = 502
@@ -443,6 +488,7 @@ func remoteCommand(dir string, c Config, args []string) error {
 			}
 			_ = os.Remove(filepath.Join(dir, "remote-devices", id+".shortcut"))
 			_ = os.Remove(filepath.Join(dir, "remote-devices", id+".media.json"))
+			_ = os.Remove(preferencesPath(dir, id))
 			return nil
 		}
 		d, e := readDevice(dir, id)
@@ -452,6 +498,6 @@ func remoteCommand(dir string, c Config, args []string) error {
 		_ = d
 		return writeJSON(filepath.Join(dir, "remote-devices", id+".media.json"), M{"advanced": args[0] == "enable-media"})
 	default:
-		return errors.New("remote pair [--advanced] | launcher | devices | revoke ID | enable-media ID | disable-media ID")
+		return errors.New("remote pair [--advanced] | launcher | share-link URL-or-clear | devices | revoke ID | enable-media ID | disable-media ID")
 	}
 }

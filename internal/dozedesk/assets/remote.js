@@ -4,6 +4,65 @@ let state=null,online=false,busy=false,poll=null,noticeTimer=null,refreshing=nul
 const dialog=$('settings');
 const actionButtons=()=>document.querySelectorAll('#controls button[data-action],#controls button[data-minutes]');
 const dragging=new Set();
+const presetKeys=['normal','movie','nightmovie'];
+const presetNames={normal:'Normal',movie:'Movie',nightmovie:'Night movie'};
+const defaults={normal:{brightness:100,volume_mode:'keep',volume:100},movie:{brightness:45,volume_mode:'keep',volume:50},nightmovie:{brightness:20,volume_mode:'cap',volume:25}};
+let preferencesDirty=false;
+const clone=x=>JSON.parse(JSON.stringify(x));
+for(const key of presetKeys){
+ const row=document.createElement('div');row.className='preset-edit-row';
+ row.innerHTML='<span class="preset-name">'+presetNames[key]+'</span><label class="sr-only" for="preset-'+key+'-brightness">'+presetNames[key]+' brightness percent</label><div class="percent-field"><input type="number" inputmode="numeric" id="preset-'+key+'-brightness" min="15" max="100" step="1" required><span>%</span></div><label class="sr-only" for="preset-'+key+'-mode">'+presetNames[key]+' volume policy</label><select id="preset-'+key+'-mode"><option value="keep">Keep</option><option value="cap">Limit</option><option value="set">Set</option></select><label class="sr-only" for="preset-'+key+'-volume">'+presetNames[key]+' volume percent</label><div class="percent-field"><input type="number" inputmode="numeric" id="preset-'+key+'-volume" min="0" max="100" step="1" required><span>%</span></div>';
+ $('preset-editor').append(row);
+}
+function storedPrefs(){return state?.preferences||{brightness_method:'auto',...clone(defaults)}}
+function loadDraft(p=storedPrefs()){
+ $('brightness-method').value=p.brightness_method;
+ for(const k of presetKeys){
+  $('preset-'+k+'-brightness').value=p[k].brightness;
+  $('preset-'+k+'-mode').value=p[k].volume_mode;
+  $('preset-'+k+'-volume').value=p[k].volume;
+ }
+ preferencesDirty=false;updatePreferenceControls();
+}
+function draft(){
+ const p={brightness_method:$('brightness-method').value};
+ for(const k of presetKeys)p[k]={brightness:$('preset-'+k+'-brightness').valueAsNumber,volume_mode:$('preset-'+k+'-mode').value,volume:$('preset-'+k+'-volume').valueAsNumber};
+ return p;
+}
+function updatePreferenceControls(){
+ const caps=state?.brightness_capabilities||{};
+ const selector=$('brightness-method');
+ for(const opt of selector.options){
+  if(opt.value==='auto'){opt.textContent='Auto';continue}
+  const available=typeof caps[opt.value]==='number';
+  opt.disabled=!available&&opt.value!==selector.value;
+  opt.textContent=(opt.value==='hardware'?'Hardware':'Software')+(available?'':' (unavailable)');
+ }
+ const current=state?.brightness_mode||'unavailable';
+ $('method-note').textContent='Active: '+current+' · '+(typeof caps.hardware==='number'?'DDC available':'DDC unavailable')+' · '+(typeof caps.software==='number'?'software available':'software unavailable')+(caps.software_active?' DozeDesk dimming is active.':'');
+ $('monitor-note').hidden=!caps.monitor_control&&!caps.conflict&&!caps.software_session;
+ $('monitor-note').textContent=caps.conflict?'Another app changed the image. Next adjustment uses the current image; no automatic reset.':'Adjustments are not reapplied automatically.';
+ if(caps.monitor_control&&!caps.conflict)$('monitor-note').textContent='MonitorControl detected. '+$('monitor-note').textContent;
+ if(caps.software_session)$('monitor-note').textContent+=' A passive worker prevents macOS from resetting other adjustments.';
+ $('release-brightness').hidden=!caps.software_active;
+ const blocked=busy||!online||!state;
+ selector.disabled=blocked;
+ for(const k of presetKeys){
+  $('preset-'+k+'-brightness').disabled=blocked;
+  $('preset-'+k+'-mode').disabled=blocked;
+  $('preset-'+k+'-volume').disabled=blocked||$('preset-'+k+'-mode').value==='keep';
+ }
+ $('release-brightness').disabled=blocked;
+ $('reset-presets').disabled=blocked;
+ $('save-preferences').disabled=blocked||!preferencesDirty;
+}
+function showPresetSummaries(){
+ const p=storedPrefs();
+ for(const k of presetKeys){
+  const v=p[k];$('summary-'+k).textContent=v.brightness+'%'+(v.volume_mode==='keep'?'':v.volume_mode==='cap'?' · ≤'+v.volume+'% vol':' · '+v.volume+'% vol');
+ }
+}
+
 function notice(text){$('notice').textContent=text;$('notice').hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').hidden=true,5000)}
 async function request(path,data){
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
@@ -29,6 +88,7 @@ function syncControls(){
  $('dim').disabled=$('brightness').disabled;
  $('cancel-timer').disabled=blocked||!state?.timer||!state.timer.owned;
  $('pair').disabled=busy;
+ updatePreferenceControls();
 }
 function render(s){
  state=s;$('loading').hidden=true;$('pairing').hidden=true;$('controls').hidden=false;$('options').disabled=false;
@@ -38,10 +98,10 @@ function render(s){
  if(audio){if(!dragging.has('volume')){$('volume').value=audio.volume;$('volume-value').textContent=audio.volume+'%'}$('mute').textContent=audio.muted?'Unmute':'Mute';$('mute').setAttribute('aria-pressed',String(audio.muted));$('audio-note').hidden=s.volume_writable;if(!s.volume_writable)$('audio-note').textContent='Absolute volume not supported.'}
  else{$('volume-value').textContent='—';$('audio-note').hidden=false;$('audio-note').textContent='Volume unavailable on this output.'}
  const hasBrightness=typeof s.brightness==='number';
- $('brightness-card').classList.toggle('unavailable',!hasBrightness);$('scene-note').textContent=hasBrightness?'Night movie caps volume at 25%; playback and mute stay unchanged.':'Viewing modes need an available display. Wake it or check the connection.';
+ $('brightness-card').classList.toggle('unavailable',!hasBrightness);$('scene-note').textContent=hasBrightness?'Tap to apply · customize in Settings':'Wake the display or choose another available method.';
  $('brightness').min=s.brightness_mode==='software'?'15':'5';
  $('brightness-note').hidden=false;
- $('brightness-note').textContent=hasBrightness?(s.brightness_mode==='software'?'Software dimming · 100% restores original image':'Hardware backlight · DDC/CI'):'Display asleep or unsupported';
+ $('brightness-note').textContent=hasBrightness?(s.brightness_mode==='software'?(s.brightness_capabilities?.conflict?'Software · external image is the new baseline':'Software dimming · 100% = current baseline'):'Hardware backlight · DDC/CI'):'Display asleep or unsupported';
  if(hasBrightness){if(!dragging.has('brightness')){$('brightness').value=s.brightness;$('brightness-value').textContent=s.brightness+'%'}}else $('brightness-value').textContent='Unavailable';
  $('media').hidden=!s.media;
  $('permissions').textContent=s.advanced?'Display, audio, timer and supported media.':'Display, audio and sleep timer. Advanced media disabled.';
@@ -50,7 +110,7 @@ function render(s){
  const validShare=typeof s.icloud_share_url==='string'&&/^https:\/\/www\.icloud\.com\/shortcuts\/[a-fA-F0-9]{32}$/.test(s.icloud_share_url);
  share.hidden=!validShare;if(validShare)share.href=s.icloud_share_url;else share.removeAttribute('href');
  $('app-version').textContent=s.version||'—';
- updateCountdown();syncControls();
+ showPresetSummaries();if(dialog.open&&!preferencesDirty)loadDraft();updateCountdown();syncControls();
 }
 function updateCountdown(){
  if(!state||!state.timer){$('timer-state').textContent='Off';return}
@@ -72,11 +132,13 @@ async function refresh(){
 }
 async function perform(action,extra={}){
  if(busy||!state||!online)return;
+ if(action==='display.brightness'||['scene.normal','scene.movie','scene.nightmovie'].includes(action))extra={...extra,method:state.brightness_mode};
  busy=true;revision++;syncControls();
  try{
   await request('action',{action,...extra});
+ if(action==='display.release'&&dialog.open)$('preferences-status').textContent='DozeDesk dimming released';
   notice(action==='display.off'?'Display sleep requested':action==='scene.goodnight'?'Good night · display sleep requested':action.startsWith('scene.')?'Viewing mode applied · screen stays on':'Done');
- }catch(e){if(e.status===401){showPair()}notice(e.result?.brightness ? 'Brightness: '+e.result.brightness+' · Audio: '+e.result.audio : e.message||'Request failed')}
+ }catch(e){if(e.status===401){showPair()}if(action==='display.release'&&dialog.open)$('preferences-status').textContent=e.message||'Could not release dimming';notice(e.result?.brightness ? 'Brightness: '+e.result.brightness+' · Audio: '+e.result.audio : e.message||'Request failed')}
  finally{busy=false;syncControls();if(refreshing)await refreshing;await refresh()}
 }
 async function pair(code){
@@ -89,10 +151,23 @@ async function pair(code){
 $('pair').onclick=()=>pair($('paircode').value.trim());
 $('paircode').addEventListener('keydown',e=>{if(e.key==='Enter')pair($('paircode').value.trim())});
 $('options').disabled=true;
-$('options').onclick=()=>{if(!state)return;if(dialog.open){closeSettings();return}dialog.showModal();$('options').setAttribute('aria-expanded','true');$('close-settings').focus()};
+$('options').onclick=()=>{if(!state)return;if(dialog.open){closeSettings();return}loadDraft();$('preferences-status').textContent='Settings saved on this device.';dialog.showModal();$('options').setAttribute('aria-expanded','true');$('close-settings').focus()};
 $('close-settings').onclick=closeSettings;
-dialog.addEventListener('close',()=>{$('options').setAttribute('aria-expanded','false');if(!$('options').disabled)$('options').focus()});
+dialog.addEventListener('close',()=>{preferencesDirty=false;$('options').setAttribute('aria-expanded','false');if(!$('options').disabled)$('options').focus()});
 dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeSettings()}});
+$('preferences-form').addEventListener('input',()=>{preferencesDirty=true;$('preferences-status').textContent='Unsaved changes';updatePreferenceControls()});
+$('preferences-form').addEventListener('change',()=>{preferencesDirty=true;$('preferences-status').textContent='Unsaved changes';updatePreferenceControls()});
+$('reset-presets').onclick=()=>{loadDraft({brightness_method:$('brightness-method').value,...clone(defaults)});preferencesDirty=true;$('preferences-status').textContent='Defaults ready to save';updatePreferenceControls()};
+$('release-brightness').onclick=()=>perform('display.release');
+$('preferences-form').onsubmit=async e=>{
+ e.preventDefault();if(busy||!online||!state||!preferencesDirty)return;
+ const p=draft();
+ if(!presetKeys.every(k=>Number.isInteger(p[k].brightness)&&p[k].brightness>=15&&p[k].brightness<=100&&Number.isInteger(p[k].volume)&&p[k].volume>=0&&p[k].volume<=100)){$('preferences-status').textContent='Check brightness (15–100) and volume (0–100).';return}
+ busy=true;revision++;syncControls();
+ try{const r=await request('preferences',p);state.preferences=r.preferences;preferencesDirty=false;$('preferences-status').textContent='Saved · tap a preset to apply';showPresetSummaries()}
+ catch(e){if(e.status===401)showPair();$('preferences-status').textContent=e.message||'Could not save'}
+ finally{busy=false;syncControls();if(refreshing)await refreshing;await refresh()}
+};
 $('refresh').onclick=refresh;
 $('panel-url').value=location.origin+'/remote/';
 $('copy-url').onclick=async()=>{try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText($('panel-url').value);else{$('panel-url').select();if(!document.execCommand('copy'))throw Error()}$('copy-status').textContent='URL copied'}catch{$('copy-status').textContent='Select and copy the URL manually'}};

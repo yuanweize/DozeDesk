@@ -350,3 +350,81 @@ func TestAppleShareLinkIsLocalOptIn(t *testing.T) {
 		t.Fatal(e)
 	}
 }
+
+func TestPreferencesPerDeviceAndNoNativeEffects(t *testing.T) {
+	a, h, calls, volume, muted := remoteFixture(t)
+	a.remote.brightnessCaps = func() brightnessCapabilities {
+		return brightnessCapabilities{Hardware: intPtr(80), Software: intPtr(100), SoftwareActive: true}
+	}
+	writes := 0
+	a.remote.setBrightnessMethod = func(kind string, n int) error {
+		writes++
+		if kind != "software" || n != 37 {
+			t.Fatalf("unexpected %s %d", kind, n)
+		}
+		return nil
+	}
+	origin := a.config.Endpoints[0].URL(a.config.Port)
+	c1, _ := pairFixture(t, a, h, false)
+	c2, _ := pairFixture(t, a, h, false)
+	p := defaultPreferences()
+	p.BrightnessMethod = "software"
+	p.Movie = scenePreset{37, "set", 18}
+	raw, _ := json.Marshal(p)
+	if w := remoteReq(a, h, "POST", "/remote/api/preferences", string(raw), c1, "", "1", ""); w.Code != 403 {
+		t.Fatal(w.Code)
+	}
+	if w := remoteReq(a, h, "POST", "/remote/api/preferences", string(raw), "", origin, "1", ""); w.Code != 401 {
+		t.Fatal(w.Code)
+	}
+	if w := remoteReq(a, h, "POST", "/remote/api/preferences", string(raw), c1, origin, "1", ""); w.Code != 200 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	if writes != 0 || *calls != 0 || *volume != 40 || *muted {
+		t.Fatal("preference save changed native state")
+	}
+	read := func(cookie string) M {
+		t.Helper()
+		w := remoteReq(a, h, "GET", "/remote/api/state", "", cookie, "", "", "")
+		var v M
+		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &v) != nil {
+			t.Fatal(w.Code, w.Body.String())
+		}
+		return v
+	}
+	s1, s2 := read(c1), read(c2)
+	if s1["brightness_mode"] != "software" || s2["brightness_mode"] != "hardware" {
+		t.Fatal(s1["brightness_mode"], s2["brightness_mode"])
+	}
+	if loadPreferences(a.dir, digest(c1)) != p || loadPreferences(a.dir, digest(c2)) != defaultPreferences() {
+		t.Fatal("preferences not isolated")
+	}
+	a.remoteLast = time.Time{}
+	if w := remoteReq(a, h, "POST", "/remote/api/action", `{"action":"scene.movie","method":"hardware"}`, c1, origin, "1", ""); w.Code != 502 || writes != 0 {
+		t.Fatal("stale scene method applied", w.Code)
+	}
+	a.remoteLast = time.Time{}
+	if w := remoteReq(a, h, "POST", "/remote/api/action", `{"action":"display.brightness","value":37,"method":"hardware"}`, c1, origin, "1", ""); w.Code != 409 || writes != 0 {
+		t.Fatal("stale slider method applied", w.Code)
+	}
+	a.remoteLast = time.Time{}
+	if w := remoteReq(a, h, "POST", "/remote/api/action", `{"action":"scene.movie","method":"software"}`, c1, origin, "1", ""); w.Code != 200 || writes != 1 || *volume != 18 || *calls != 0 || *muted {
+		t.Fatal(w.Code, w.Body.String(), writes, *volume)
+	}
+	a.remoteLast = time.Time{}
+	p.Movie.Brightness = 1
+	raw, _ = json.Marshal(p)
+	if w := remoteReq(a, h, "POST", "/remote/api/preferences", string(raw), c1, origin, "1", ""); w.Code != 400 {
+		t.Fatal(w.Code)
+	}
+	if loadPreferences(a.dir, digest(c1)).Movie.Brightness != 37 {
+		t.Fatal("invalid configuration saved")
+	}
+	a.remote.brightnessCaps = func() brightnessCapabilities { return brightnessCapabilities{Software: intPtr(100), Conflict: true} }
+	if v, k := a.remote.capabilities().selectMethod("auto"); v == nil || k != "software" {
+		t.Fatal("external edit blocked subsequent control")
+	}
+	if v, _ := a.remote.capabilities().selectMethod("hardware"); v != nil {
+		t.Fatal("unsupported hardware silently substituted")
+	}
+}

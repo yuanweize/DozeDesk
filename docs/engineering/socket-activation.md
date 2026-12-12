@@ -1,6 +1,6 @@
 # Runtime lifecycle and socket activation
 
-**Current baseline: DozeDesk v0.4.0.** [System architecture](dozedesk-architecture.md) · [Measured resources](performance.md) · [Historical ADR](../history/adr-002-v0.2.0.md)
+**Current baseline: DozeDesk v0.4.1.** [System architecture](dozedesk-architecture.md) · [Measured resources](performance.md) · [Historical ADR](../history/adr-002-v0.2.0.md)
 
 ## macOS: no idle application worker
 
@@ -8,8 +8,8 @@ The per-user LaunchAgent `eu.hktse.dozedesk` owns one exact IPv4 socket per conf
 
 - `RunAtLoad=false`; `KeepAlive.PathState` is true only while the local `timer.pending` file exists. `ThrottleInterval=2`.
 - One worker serves pairing assets, browser control, legacy display requests, and the timer. No extra web server or timer daemon.
-- Activated HTTP keep-alives are disabled; the connection tracker counts live connections. Idle exit occurs after 20 seconds without a live connection **and** without a pending/executing timer or active software-dimming lease. Shutdown drains accepted requests for up to 12 seconds.
-- A visible browser refreshes state every 15 seconds. Backgrounded pages stop polling; the grace period then allows exit if no timer or dim is active. A phone disconnect does not cancel a timer.
+- Activated HTTP keep-alives are disabled; the connection tracker counts live connections. Idle exit occurs after 20 seconds without a live connection **and** without a pending/executing timer or software-dimming session lease. Shutdown drains accepted requests for up to 12 seconds.
+- A visible browser refreshes state every 15 seconds. Backgrounded pages stop polling; the grace period then allows exit if no timer or software session is active. A phone disconnect does not cancel a timer.
 - While a timer is pending the same worker checks once per second; launchd can restart it if the process dies. After completion/cancellation the idle policy resumes.
 
 ```mermaid
@@ -20,15 +20,16 @@ stateDiagram-v2
     TimerPending --> Active: cancel or claim and execute
     TimerPending --> TimerPending: worker restart, persisted state
     Active --> Dimming: apply software dim
-    Dimming --> Active: restore / table invalidated
-    Active --> Listening: no connections, timer or dim for 20 s
+    Dimming --> Dimming: external edit or restore; passive session retained
+    Dimming --> Listening: explicit service stop / session end
+    Active --> Listening: no connections, timer or software session for 20 s
 ```
 
 Zero means no dedicated DozeDesk worker, not zero memory or CPU in launchd/kernel. Even unauthenticated connections can cause activation before rejection. A timer does not prevent OS sleep, and cannot wake a powered-off machine.
 
-## Conditional software-dimming lease (v0.4.0)
+## Software-dimming session lease (v0.4.1)
 
-On the tested macOS 27 host, color tables revert when the process that owns the dim exits. The worker therefore retains an in-memory lease only while its verified software dim is active. After normal idle timeout, it rechecks the table at most every three seconds. Restoration, a changed table/connection or unavailable/asleep display releases the lease. No separate process, launchd PathState, power assertion, auto-replay or permanent background collector is introduced. Actual brightness persisted 22 seconds without requests and worker exit was verified after restoration. [Engineering evidence](brightness-v0.4.0.md).
+A two-process test found that macOS 27 can reset a newer external gamma table when a previous writer exits, even though no DozeDesk read wrote anything. Retaining the process only while its own dim is active was therefore unsafe. After a native gamma write, the same worker remains passive until explicit service stop or session end. Reads report actual current ownership; they never reapply the old target. No extra daemon, gamma polling, launchd PathState, power assertion or boot replay. Hardware-only and read-only sessions retain socket activation and ordinary idle exit. [Engineering report](brightness-v0.4.1.md).
 
 ## Windows: one interactive-session agent
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Real installed Mac API brightness/viewing-scene test; restores brightness.
-Does not unmute, alter volume or execute display-off/Good Night.
+Does not execute display-off/Good Night. Optional low-volume Night Movie test restores audio.
 Run on an awake, unused display. Abort if DozeDesk already owns a dimming table.
 """
 import hashlib,http.cookiejar,json,pathlib,re,subprocess,time,urllib.request,os
@@ -62,17 +62,23 @@ try:
   print(night_result,flush=True)
  action("display.brightness",value=original);restored=state(original)
  assert not (root/"gamma-state").exists() if kind=="software" else True
- exited=False
- for _ in range(27):
-  time.sleep(1)
-  info=subprocess.check_output(["launchctl","print",job],text=True)
-  if re.search(r"^\s*state = not running$",info,re.M):
-   exited=True;break
- assert exited,"another client may be polling; idle transition not verified"
- print("PASS: worker exited after restoring brightness",flush=True)
- result={"version":s["version"],"mode":kind,"original":original,"direct_set_readback":first_read,"movie_readback":movie_read,"restored":restored,"audio_unchanged":True,"display_sleep_requested":False,"actual_installed_service":True,"brightness_retained_without_phone":True,"idle_exit_after_restore":True,"night_movie_native":night_result}
+ # v0.4.1 keeps a gamma writer passive for the service session.
+ if kind=="software" and "brightness_capabilities" in s:
+  assert req("state")["brightness_capabilities"]["software_session"]
+  exited=False
+  print("PASS: software session retained without reapplying brightness",flush=True)
+ else:
+  exited=False
+  for _ in range(27):
+   time.sleep(1)
+   info=subprocess.check_output(["launchctl","print",job],text=True)
+   if re.search(r"^\s*state = not running$",info,re.M):
+    exited=True;break
+  assert exited,"another client may be polling; idle transition not verified"
+  print("PASS: worker exited after restoring brightness",flush=True)
+ result={"version":s["version"],"mode":kind,"original":original,"direct_set_readback":first_read,"movie_readback":movie_read,"restored":restored,"audio_unchanged":True,"display_sleep_requested":False,"actual_installed_service":True,"brightness_retained_without_phone":True,"idle_exit_after_restore":exited,"night_movie_native":night_result}
  print(json.dumps(result),flush=True)
- (pathlib.Path.cwd()/"docs/evidence/dozedesk-v0.4.0-brightness.json").write_text(json.dumps(result,indent=2)+"\n")
+ (pathlib.Path.cwd()/("docs/evidence/dozedesk-v"+s["version"]+"-brightness.json")).write_text(json.dumps(result,indent=2)+"\n")
 finally:
  if original_audio is not None:
   try:

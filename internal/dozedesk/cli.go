@@ -22,7 +22,7 @@ import (
 	qrcode "github.com/skip2/go-qrcode"
 )
 
-const version = "0.4.0"
+const version = "0.4.1"
 const defaultPort = 18745
 const label = "eu.hktse.dozedesk"
 
@@ -505,7 +505,7 @@ func run() error {
 			return e
 		}
 		if e = restoreOwnedBrightness(); e != nil {
-			return fmt.Errorf("service stopped; could not restore software dimming: %w (wake original display and retry uninstall)", e)
+			return fmt.Errorf("service stopped; could not remove private dimming metadata: %w", e)
 		}
 		if *purge {
 			// Keep the CLI executable so this works even when Windows is running it.

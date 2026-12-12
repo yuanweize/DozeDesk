@@ -4,7 +4,7 @@ DozeDesk is intended for trusted private networks. Never expose the HTTP port to
 
 ## Supported versions
 
-The latest regular 0.x release receives fixes (current baseline v0.4.0, Go 1.26.12). Older releases are historical and may be unsupported. Use the permanent installer to receive the latest patched build. See [build security audit](docs/engineering/security-v0.3.2.md) and [device revocation](docs/SECURITY.md#permissions-and-revocation).
+The latest regular 0.x release receives fixes (current baseline v0.4.1, Go 1.26.12). Older releases are historical and may be unsupported. Use the permanent installer to receive the latest patched build. See [build security audit](docs/engineering/security-v0.3.2.md) and [device revocation](docs/SECURITY.md#permissions-and-revocation).
 
 ## Report a vulnerability
 

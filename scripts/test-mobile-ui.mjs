@@ -19,7 +19,7 @@ async function waitFor(fn,timeout=15000){const start=Date.now();while(Date.now()
 function call(method,params={}){return new Promise((resolve,reject)=>{const n=++id;const timeout=setTimeout(()=>{pending.delete(n);reject(Error(method+' timeout'))},12000);pending.set(n,{resolve:v=>{clearTimeout(timeout);resolve(v)},reject:e=>{clearTimeout(timeout);reject(e)}});ws.send(JSON.stringify({id:n,method,params}))})}
 async function ev(expression){const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error('browser script error');return r.result.value}
 async function tap(id){const p=await ev(`(()=>{const e=document.getElementById(${JSON.stringify(id)});e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[p]});await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
-async function screenshot(name){const height=await ev('document.documentElement.scrollHeight');const r=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:390,height:Math.max(height,844),scale:1}});await fs.writeFile(path.join(root,'docs/screenshots',name+'.png'),Buffer.from(r.data,'base64'))}
+async function screenshot(name){const height=await ev('document.documentElement.scrollHeight');const r=await call('Page.captureScreenshot',name.includes('settings')?{format:'png',captureBeyondViewport:false}:{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:390,height:Math.max(height,844),scale:1}});await fs.writeFile(path.join(root,'docs/screenshots',name+'.png'),Buffer.from(r.data,'base64'))}
 try{
  const port=await waitFor(async()=>Number((await fs.readFile(path.join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]));
  const pages=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();ws=new WebSocket(pages.find(x=>x.type==='page').webSocketDebuggerUrl);
@@ -30,7 +30,9 @@ try{
  await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:2,mobile:true});
  await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'dark'}]});
  await call('Page.navigate',{url:invite});await waitFor(()=>ev("!!window.state || (!document.getElementById('controls')?.hidden && document.getElementById('options')?.disabled===false)"));
- const s=JSON.parse(await ev('JSON.stringify(state)'));assert.equal(s.version,'0.4.0');
+ const s=JSON.parse(await ev('JSON.stringify(state)'));assert.equal(s.version,'0.4.1');
+ assert.equal(s.preferences.brightness_method,'auto');
+ assert.ok(s.brightness_capabilities);
  assert.equal(await ev("document.querySelectorAll('.view-mode').length"),3);
  assert.ok(await ev("Array.from(document.querySelectorAll('.view-mode')).every(b=>b.dataset.action!=='scene.goodnight'&&b.dataset.action!=='display.off')"));
  assert.equal(await ev("document.getElementById('icloud-shortcut').hidden"),true);
@@ -42,7 +44,7 @@ try{
  const cookies=await call('Network.getCookies',{urls:[origin+'/remote/']});const c=cookies.cookies.find(x=>x.name==='dozedesk_device');assert.ok(c?.httpOnly);deviceID=crypto.createHash('sha256').update(c.value).digest('hex');
  assert.equal(await ev('location.hash'),'');
  await ev("document.getElementById('host').textContent='Mac mini';document.getElementById('notice').hidden=true");
- await screenshot('dozedesk-v0.4.0-dark');
+ await screenshot('dozedesk-v0.4.1-dark');
  for(let i=0;i<5;i++){
   await tap('options');await waitFor(()=>ev('dialog.open'));
   assert.equal(await ev("document.getElementById('options').getAttribute('aria-expanded')"),'true');
@@ -53,8 +55,32 @@ try{
  await tap('options');await waitFor(()=>ev('dialog.open'));
  assert.equal(await ev("document.getElementById('shortcut').getAttribute('href')"),'/remote/shortcut');
  assert.ok(await ev("document.getElementById('shortcut').hasAttribute('download')"));
+ // Save custom preferences without invoking any native control.
+ const before=JSON.parse(await ev('JSON.stringify({brightness:state.brightness,audio:state.audio})'));
+ if(s.brightness_capabilities.software!==null && s.brightness_mode==='software'){
+  await ev("document.getElementById('brightness-method').value='software';document.getElementById('brightness-method').dispatchEvent(new Event('change',{bubbles:true}))");
+ }
+ await ev("document.getElementById('preset-movie-brightness').value='37';document.getElementById('preset-movie-brightness').dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('preset-movie-mode').value='cap';document.getElementById('preset-movie-mode').dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('preset-movie-volume').value='22';document.getElementById('preset-movie-volume').dispatchEvent(new Event('input',{bubbles:true}))");
+ await ev('refresh()');assert.equal(await ev("document.getElementById('preset-movie-brightness').value"),'37');
+ assert.equal(await ev("document.getElementById('save-preferences').disabled"),false);
+ await tap('save-preferences');await waitFor(()=>ev("!busy&&state.preferences.movie.brightness===37&&state.preferences.movie.volume===22"));
+ assert.equal(await ev("document.getElementById('summary-movie').textContent"),'37% · ≤22% vol');
+ assert.deepEqual(JSON.parse(await ev('JSON.stringify({brightness:state.brightness,audio:state.audio})')),before);
+ await call('Page.reload');await waitFor(()=>ev("state?.preferences?.movie?.brightness===37&&!busy"));
+ await tap('options');await waitFor(()=>ev('dialog.open'));
+ assert.equal(await ev("document.getElementById('preset-movie-brightness').value"),'37');
+ await tap('reset-presets');assert.equal(await ev("document.getElementById('preset-movie-brightness').value"),'45');
+ await tap('save-preferences');await waitFor(()=>ev("!busy&&state.preferences.movie.brightness===45"));
+ if(s.brightness_capabilities.software!==null && s.brightness_mode==='software'){
+  await ev("document.getElementById('brightness-method').value='auto';document.getElementById('brightness-method').dispatchEvent(new Event('change',{bubbles:true}))");
+  await tap('save-preferences');await waitFor(()=>ev("!busy&&state.preferences.brightness_method==='auto'"));
+ }
+ assert.equal(await ev("document.getElementById('access-details').open"),false);
  await ev("document.getElementById('host').textContent='Mac mini';document.getElementById('panel-url').value='http://192.168.1.10:18745/remote/'");
- await screenshot('dozedesk-v0.4.0-settings');
+ await screenshot('dozedesk-v0.4.1-settings');
+ await ev("document.getElementById('access-details').open=true");
+ await screenshot('dozedesk-v0.4.1-settings-access');
+ await ev("document.getElementById('access-details').open=false");
  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await waitFor(()=>ev('!dialog.open'));
  for(const width of [320,375,390,430]){
   await call('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:2,mobile:true});
@@ -66,7 +92,7 @@ try{
  }
  await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:2,mobile:true});
  await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'light'}]});
- await ev("document.getElementById('host').textContent='Mac mini';document.getElementById('notice').hidden=true");await screenshot('dozedesk-v0.4.0-light');
+ await ev("document.getElementById('host').textContent='Mac mini';document.getElementById('notice').hidden=true");await screenshot('dozedesk-v0.4.1-light');
  // Actual browser network loss; never dispatch native display/audio actions.
  await call('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
  await ev('refresh()');
@@ -78,6 +104,6 @@ try{
  await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:10,y:15}]});await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await waitFor(()=>ev('!dialog.open'));
  const signed=await fetch(origin+'/remote/shortcut');assert.equal(signed.status,200);assert.ok((signed.headers.get('content-disposition')||'').includes('DozeDesk.shortcut'));assert.ok((await signed.arrayBuffer()).byteLength>1000);
  assert.deepEqual(errors,[]);
- const result={version:s.version,browser:'Chrome headless mobile touch emulation',realLocalPairing:true,settingsOpenCloseCycles:5,refreshWhileSettingsOpen:true,escapeClose:true,viewportWidths:[320,375,390,430],offlineControlsDisabled:true,actualNetworkLossAndRecovery:true,viewingSceneButtons:3,softwareBrightnessLabel:s.brightness_mode==='software',noUnregisteredICloudLink:true,backdropClose:true,downloadRoute:true,signedFileDelivery:true,jsExceptions:0,physicalIPhoneNotTested:true,nativeEffectsExecuted:false,screenshotRedaction:'host label and panel URL only'};
- await fs.writeFile(path.join(root,'docs/evidence/dozedesk-v0.4.0-ui.json'),JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result));
+ const result={version:s.version,browser:'Chrome headless mobile touch emulation',realLocalPairing:true,settingsOpenCloseCycles:5,refreshWhileSettingsOpen:true,escapeClose:true,viewportWidths:[320,375,390,430],offlineControlsDisabled:true,actualNetworkLossAndRecovery:true,viewingSceneButtons:3,customPreferencesPersisted:true,draftSurvivesRefresh:true,saveNoNativeEffects:true,resetPresets:true,backendSelection:true,compactSettings:true,softwareBrightnessLabel:s.brightness_mode==='software',noUnregisteredICloudLink:true,backdropClose:true,downloadRoute:true,signedFileDelivery:true,jsExceptions:0,physicalIPhoneNotTested:true,nativeEffectsExecuted:false,screenshotRedaction:'host label and panel URL only'};
+ await fs.writeFile(path.join(root,'docs/evidence/dozedesk-v0.4.1-ui.json'),JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result));
 }finally{if(deviceID)try{execFileSync(bin,['remote','revoke',deviceID],{stdio:'ignore'})}catch{}try{ws?.close()}catch{}chrome.kill('SIGTERM');await delay(500);await fs.rm(profile,{recursive:true,force:true,maxRetries:3})}

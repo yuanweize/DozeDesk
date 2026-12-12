@@ -1,6 +1,6 @@
 # iPhone: one-tap computer remote
 
-DozeDesk v0.4.0 requires no dedicated mobile app. The recommended entrance is a single Control Center shortcut opening the browser panel. Keep the separate Screen Off shortcut only if you want immediate display sleep without opening the panel.
+DozeDesk v0.4.1 requires no dedicated mobile app. The recommended entrance is a single Control Center shortcut opening the browser panel. Keep the separate Screen Off shortcut only if you want immediate display sleep without opening the panel.
 
 ## 1. Pair the phone
 

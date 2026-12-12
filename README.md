@@ -16,32 +16,32 @@
 
 DozeDesk is a lightweight bedside computer remote: adjust volume and display brightness, choose a viewing mode, request display sleep, or set a sleep timer without getting out of bed. Formerly ScreenOff. The existing Screen Off shortcut and legacy API still work; the installer migrates old local settings. Scan a QR code from your computer, open the private pairing page, and import a native iPhone shortcut. No required account, external relay, Docker, Python runtime, SSH or separate web server.
 
-> **Current release: v0.4.0.** Go 1.26.12; new viewing modes and actual macOS software-dimming acceptance. Physical Windows audio/display, iPhone import and hardware DDC acceptance remain conditional or pending. [Full test matrix](docs/engineering/TESTING.md).
+> **Current release: v0.4.1.** Go 1.26.12; configurable viewing presets, automatic/manual brightness methods, and shared gamma-session safety. Physical Windows audio/display, iPhone import and hardware DDC acceptance remain conditional or pending. [Full test matrix](docs/engineering/TESTING.md).
 
 ## From bed, in one tap
 
 Watching a film? Need to turn down the volume, mute the computer or turn off the screen without getting up? Open the private mobile control panel from a single iPhone Control Center shortcut. No remote desktop connection and no mobile app installation.
 
-- Volume and mute, hardware-aware brightness with macOS software fallback, three viewing modes, screen off, Good Night, and a persistent sleep timer.
+- Volume and mute, hardware-aware brightness with macOS software fallback, three customizable viewing modes, screen off, Good Night, and a persistent sleep timer.
 - Optional media controls, enabled per device by the computer owner.
 - Pair once with a QR code. Existing Screen Off shortcut remains compatible.
-- Zero idle macOS application workers when there is no request, pending timer or active software dimming.
+- Zero idle macOS application workers before a native software-dimming write in the current worker session, when there are no requests or pending timers.
 
 <div align="center">
-  <img src="docs/screenshots/dozedesk-v0.4.0-dark.png" width="285" alt="DozeDesk dark-mode mobile control panel">
-  <img src="docs/screenshots/dozedesk-v0.4.0-light.png" width="285" alt="DozeDesk light-mode mobile control panel">
+  <img src="docs/screenshots/dozedesk-v0.4.1-dark.png" width="285" alt="DozeDesk dark-mode mobile control panel">
+  <img src="docs/screenshots/dozedesk-v0.4.1-light.png" width="285" alt="DozeDesk light-mode mobile control panel">
 </div>
 
-<p align="center"><sub>Actual v0.4.0 mobile browser screenshots; private host label and visible panel URL redacted where applicable.</sub></p>
+<p align="center"><sub>Actual v0.4.1 mobile browser screenshots; private host label and visible panel URL redacted where applicable.</sub></p>
 
-[Settings screenshot](docs/screenshots/dozedesk-v0.4.0-settings.png) · [Documentation index](docs/README.md) · [Capabilities](docs/DOZEDESK.md) · [Roadmap](docs/ROADMAP.md)
+[Settings screenshot](docs/screenshots/dozedesk-v0.4.1-settings.png) · [Documentation index](docs/README.md) · [Capabilities](docs/DOZEDESK.md) · [Roadmap](docs/ROADMAP.md)
 
 Existing users: run `dozedesk remote pair --personalized` (macOS), or `dozedesk remote pair` (Windows). The normal installer QR also offers the new panel.
 
 ## Features
 
 - **LAN first.** Automatically selects a private IPv4 interface using the OS route. Tailscale is optional; choose LAN, Tailscale or both during installation.
-- **One native agent.** The same Go binary serves the tiny pairing UI and the legacy display endpoint plus scoped DozeDesk actions. On macOS, launchd owns the sockets; a worker starts on demand and exits after 20 seconds without active connections, a pending timer or an active software-dimming lease. No runtime third-party services. Windows packages include a console CLI and a GUI-subsystem agent; only the agent stays running.
+- **One native agent.** The same Go binary serves the tiny pairing UI and the legacy display endpoint plus scoped DozeDesk actions. On macOS, launchd owns the sockets; a worker starts on demand and exits after 20 seconds without active connections, a pending timer or a software-dimming session lease. No runtime third-party services. Windows packages include a console CLI and a GUI-subsystem agent; only the agent stays running.
 - **Private pairing.** Terminal QR code, random expiring pairing link, signed .shortcut downloads, responsive local page and custom icon.
 - **Browser pairing without manual key entry** on both platforms. A personalized Mac URL-only launcher also avoids entering the panel address. Generic launcher asks only for the URL; the separate legacy Screen Off template asks for URL and Authorization.
 - **Native display control.** macOS uses `pmset displaysleepnow`; Windows posts `WM_SYSCOMMAND / SC_MONITORPOWER` in the logged-in user session.
@@ -129,7 +129,7 @@ The original legacy shortcut remains available on the initial pairing page. Its 
 | `dozedesk uninstall --purge` | Also remove settings and keys; retain CLI executable |
 | `dozedesk version` | Version |
 
-macOS installs the CLI at `~/.local/bin/dozedesk`. If that directory is not in PATH, use the full path. Windows installs the console CLI under `%APPDATA%\DozeDesk\bin\dozedesk.exe`. No global PATH or shell policy is changed. An existing ScreenOff installation migrates automatically with a plain install; old service and binary are retired after the new health check. An active sleep timer must finish or be cancelled first. On macOS, status/doctor triggers the worker; it exits automatically after the idle grace period unless a timer or active software dimming requires it. Socket registration requires the configured IP address to be present at login; reserve it in DHCP and explicitly reconfigure the intended mode/address/port if the address changes; plain install reuses the saved configuration. Uninstall retains the executable so the CLI can be reused; remove the binaries manually if you no longer want them.
+macOS installs the CLI at `~/.local/bin/dozedesk`. If that directory is not in PATH, use the full path. Windows installs the console CLI under `%APPDATA%\DozeDesk\bin\dozedesk.exe`. No global PATH or shell policy is changed. An existing ScreenOff installation migrates automatically with a plain install; old service and binary are retired after the new health check. An active sleep timer must finish or be cancelled first. On macOS, status/doctor triggers the worker; it exits automatically after the idle grace period unless a timer or an existing native software-dimming session requires it. Socket registration requires the configured IP address to be present at login; reserve it in DHCP and explicitly reconfigure the intended mode/address/port if the address changes; plain install reuses the saved configuration. Uninstall retains the executable so the CLI can be reused; remove the binaries manually if you no longer want them.
 
 Run the same one-command installer to update. Existing configuration (transport, address, port and key) is preserved by default, and no new pairing link is required. To reconfigure, explicitly run `dozedesk install --mode lan` or another mode. Both bootstraps resolve the latest regular release once and then use its exact tag for all downloads; explicit `--version` (macOS) or `-Version` (Windows) selects a historical archive. Do not downgrade a migrated installation in place: older versions use a different service and state directory.
 
@@ -137,9 +137,9 @@ The legacy pairing link expires after 15 minutes; the separate DozeDesk browser 
 
 ## Why DozeDesk?
 
-Local-first control without a general-purpose remote shell, required cloud relay or idle macOS application process when no timer or software dim is active. The actual v0.4.0 full-state worker on an M4 Mac measured 8,129 KiB (7.94 MiB) physical footprint; one sample, not a long-term average. A software-dimmed display retained its brightness for 22 seconds with no phone requests, then returned to zero workers after restoration.
+Local-first control, no separate resident service. Hardware-only/read-only macOS workers exit after inactivity (unless a timer is pending). After the first native software gamma write the same worker stays passive for the service session, because macOS can reset another app's newer color table when an earlier writer exits. No automatic reapplication. Settings select Auto (hardware preferred), Hardware or Software according to detected capabilities; each paired browser can configure viewing presets. Saving preferences does not change the computer until a control is tapped.
 
-[Current resource measurements and limitations](docs/engineering/performance.md) · [Brightness engineering report](docs/engineering/brightness-v0.4.0.md)
+[Shared display engineering report](docs/engineering/brightness-v0.4.1.md) · [Measured resources](docs/engineering/performance.md)
 
 
 ## How it works
@@ -185,7 +185,7 @@ For unexpected screen blanking, inspect the local bounded display-action journal
 | Browser 401 | Generate a fresh browser invite with `dozedesk remote pair` |
 | Legacy 401 | Check the dedicated legacy key; it cannot authorize browser actions |
 | Brightness/media unavailable | Display awake, available DDC or macOS software path; optional media grant |
-| Worker does not exit | Visible browser polling, pending timer or active software dimming; inspect launchd without triggering HTTP |
+| Worker does not exit | Visible browser polling, pending timer or a software-dimming session lease; inspect launchd without triggering HTTP |
 | Screen immediately wakes | Stop mouse/remote input; check existing OS/display/player behavior |
 
 For migration, timer ownership, paths, diagnosis and uninstall, see [operations](docs/OPERATIONS.md). DozeDesk does not change system sleep policy, inhibit sleep or guarantee physical display state.

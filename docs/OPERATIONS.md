@@ -1,6 +1,6 @@
 # Installation, migration and operations
 
-Current release: v0.4.0. Use the latest regular release through the [one-command installers](../README.md#quick-start). No Go runtime, administrator account, Python, Docker or separate server is needed for normal use.
+Current release: v0.4.1. Use the latest regular release through the [one-command installers](../README.md#quick-start). No Go runtime, administrator account, Python, Docker or separate server is needed for normal use.
 
 ## First install and update
 
@@ -50,7 +50,7 @@ Use [iPhone guide](IOS.md). Basic browser pairing needs no key entry. The option
 | Media unavailable | Enable only for intended device; supported player must be running on macOS, automation permission may be needed |
 | Timer cannot be replaced | Existing timer belongs to another device; cancel from that device |
 | Screen immediately wakes | Stop remote input, move mouse only to wake intentionally; OS/display/player assertions may differ |
-| Worker still present | Visible page polling, pending timer or active software dimming; inspect launchd without triggering HTTP |
+| Worker still present | Visible page polling, pending timer or software-dimming session; inspect launchd without triggering HTTP |
 | Windows no display effect | Interactive session, real driver/display support; VM does not prove monitor behavior |
 
 macOS: `launchctl print gui/$(id -u)/eu.hktse.dozedesk` (does not wake worker). Read local runtime.log and agent.log where present. Logs and configuration may contain network details; redact before sharing. No permanent debug service is needed.
@@ -84,8 +84,10 @@ If no matching DozeDesk event exists, compare the actual time with OS display/po
 
 ## Display brightness and calibration
 
-The Mac uses m1ddc if installed and the primary display answers, otherwise public CoreGraphics software dimming. Software 100% returns the original color table; the worker exits when no other work remains. It is not a hardware backlight reading. No DDC control is attempted on inactive/asleep/mirrored displays. If another display tool changes calibration, DozeDesk does not repeatedly fight it. Process termination, sleep, reconfiguration or upgrade may end a software dim; no automatic re-darkening at login.
+Auto selects readable hardware DDC before CoreGraphics software dimming. Settings offers available explicit methods and per-device viewing presets. Saving has no native effect. Hardware and software are independent: choosing or writing hardware does not reset a gamma table. The user can release an owned software dim separately.
 
-Uninstall stops the agent and cancels timers, then verifies/removes or restores owned calibration records. If an unavailable/disconnected display prevents safe restoration, the command returns an error and retains the record rather than discarding it. Wake/reconnect the original display as primary and retry. Do not blindly delete calibration records while the effect is active.
+Read-only queries never write gamma or DDC. A changed external gamma table relinquishes ownership; the next explicit adjustment uses the current table as its new baseline. Software 100% means restore the baseline of the current DozeDesk adjustment, not an absolute hardware brightness. A stale record from a different process cannot claim ownership.
 
-For true hardware DDC check the monitor OSD DDC/CI setting, direct display cable and adapter support. A compatible m1ddc executable is optional; the ordinary software path requires no Homebrew. [Brightness engineering report](engineering/brightness-v0.4.0.md).
+Real testing showed macOS 27 can restore system gamma when an earlier writer exits even if another app subsequently changed it. Thus after any native software gamma write the existing single worker stays passive for the current service/login session. No gamma polling, retries, power assertions or extra daemon are added. Read-only/hardware-only sessions retain idle exit. Explicit uninstall, upgrade, crash or logout can still cause OS color restoration. Uninstall removes private calibration metadata after stopping the service, without a new process writing gamma.
+
+For hardware DDC check the monitor OSD DDC/CI setting, direct display cable and adapter support. A compatible m1ddc executable is optional; the ordinary software path requires no Homebrew. [Shared-display report](engineering/brightness-v0.4.1.md).

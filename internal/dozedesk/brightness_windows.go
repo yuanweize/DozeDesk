@@ -74,3 +74,18 @@ func readBrightnessInfo() (int, string, error) {
 func restoreOwnedBrightness() error { return nil }
 
 func (a *agent) displayLeasePending(time.Time) bool { return false }
+
+func nativeBrightnessCapabilities() brightnessCapabilities {
+	v, e := readBrightness()
+	if e != nil {
+		return brightnessCapabilities{}
+	}
+	return brightnessCapabilities{Hardware: intPtr(v)}
+}
+func setNativeBrightness(kind string, v int) error {
+	if kind != "hardware" || v < 5 || v > 100 {
+		return errors.New("unsupported brightness method")
+	}
+	return setBrightness(v)
+}
+func releaseNativeBrightness() error { return errors.New("software dimming unavailable") }

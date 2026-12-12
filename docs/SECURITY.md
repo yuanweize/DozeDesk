@@ -1,6 +1,6 @@
 # Security and privacy
 
-**Current baseline: v0.4.0.** DozeDesk is a narrowly scoped controller for a trusted private LAN or Tailscale, not a general-purpose remote desktop or secure internet gateway. No public forwarding, shell execution, file browsing, OS shutdown or unlock. No analytics, account or cloud relay.
+**Current baseline: v0.4.1.** DozeDesk is a narrowly scoped controller for a trusted private LAN or Tailscale, not a general-purpose remote desktop or secure internet gateway. No public forwarding, shell execution, file browsing, OS shutdown or unlock. No analytics, account or cloud relay.
 
 ## Two separate credential systems
 
@@ -63,6 +63,9 @@ The launcher route is intentionally readable without a browser cookie on a confi
 
 ## v0.4.0 display and sharing boundary
 
-Brightness writes target only the detected active, non-mirrored primary display on Mac. Software values are limited to 15–100%; validated finite per-channel color tables and a bounded private calibration journal are required. No arbitrary gamma data or VCP command is exposed to remote clients. The lease keeps the same worker alive only while its table remains active; no wake lock, boot replay, or attempt to override a changed external calibration. Viewing scenes cannot call display sleep or media commands.
+Brightness writes target only the detected active, non-mirrored primary display on Mac. Software values are limited to 15–100%; validated finite per-channel color tables and a bounded private calibration journal are required. No arbitrary gamma data or VCP command is exposed to remote clients. The session lease keeps the same worker passive after a native gamma write to avoid the observed OS exit reset of external calibration. No wake lock, boot replay, polling writes or attempt to override changed external calibration. Viewing scenes cannot call display sleep or media commands.
 
 An optional official iCloud share URL can be registered only by the local CLI. It is not a control credential and is returned only to an authorized browser. URL shape validation does not validate the contents of an Apple-hosted shortcut; inspect it before sharing/importing. No automatic Apple account access or upload occurs.
+
+
+v0.4.1 stores bounded, validated preferences per authenticated device, not globally. A preference save requires the same origin and mutation header as other control operations and does not change native state. Gamma ownership is in-memory and scoped to the current process/display; stale journal entries cannot authorize restoration.

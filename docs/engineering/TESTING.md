@@ -1,6 +1,6 @@
 # Testing and release acceptance
 
-**Current baseline: v0.4.0.** Distinguish source checks, disposable VM integration, installed-host measurements and physical device acceptance. Passing CI does not establish every hardware capability.
+**Current baseline: v0.4.1.** Distinguish source checks, disposable VM integration, installed-host measurements and physical device acceptance. Passing CI does not establish every hardware capability.
 
 ## Verified evidence
 
@@ -79,3 +79,16 @@ Real installed Mac service, isolated Chrome mobile touch emulation: fresh browse
 python3 scripts/test-viewing-macos.py
 node scripts/test-mobile-ui.mjs
 ```
+
+
+## v0.4.1 actual shared-display and settings acceptance
+
+- Independent CoreGraphics process set the same display to 85% after DozeDesk set 90%. The original v0.4.0-style exit strategy reproduced an unwanted macOS reset to 100%; the final passive session strategy preserved 85% across repeated reads and 22 seconds with no requests.
+- A subsequent explicit 90% command used the external 85% baseline (76.5% readback); releasing DozeDesk restored 85%, and the test restored the original table. MonitorControl was running but its GUI was not automated.
+- Real device preferences save caused no brightness/audio mutation; a custom Movie 87% preset executed only on tap and restored correctly.
+- Chromium mobile regression: independent pairing, persistent preferences, preserved unsaved draft during refresh, reset/save, backend selection, 320/375/390/430 widths, settings dismissal, network loss/reconnect, signed file, no JavaScript exceptions. Physical iPhone remains untested.
+- Mocked tests cover per-device preference isolation, origin/authentication, invalid ranges, explicit method and stale-method rejection, custom scenes, external rebase and no stale ownership. Windows physical hardware and DDC are not demonstrated by this suite.
+
+[External writer evidence](../evidence/dozedesk-v0.4.1-external-dimming.json) · [Custom preset evidence](../evidence/dozedesk-v0.4.1-custom-preset.json) · [UI evidence](../evidence/dozedesk-v0.4.1-ui.json) · [Resource sample](../evidence/dozedesk-v0.4.1-resources.json).
+
+Opt-in actual display test (requires an awake, unused Mac display and developer tools): `python3 scripts/test-external-dimming-macos.py`. Browser-only test: `node scripts/test-mobile-ui.mjs`.
