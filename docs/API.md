@@ -1,6 +1,6 @@
 # Local API reference
 
-Current contract: v0.4.1. The API is local HTTP on the configured exact private IPv4 address, default port 18745. Example addresses are illustrative. No public access, arbitrary command endpoint, CORS or TLS listener.
+Current contract: v0.4.2. The API is local HTTP on the configured exact private IPv4 address, default port 18745. Example addresses are illustrative. No public access, arbitrary command endpoint, CORS or TLS listener.
 
 ## Endpoints
 
@@ -14,6 +14,8 @@ Current contract: v0.4.1. The API is local HTTP on the configured exact private 
 | POST | `/remote/api/pair` | Single-use invitation in JSON + browser mutation headers |
 | GET | `/remote/api/state` | Device cookie |
 | GET | `/remote/shortcut` | Private endpoint; URL-only launcher, no cookie required |
+| GET | `/i18n.js`, `/locales/<supported-locale>.json` | Private endpoint, public static catalog; no control grant |
+| POST | `/remote/api/preferences` | Device cookie + browser mutation headers |
 | POST | `/remote/api/action` | Device cookie + browser mutation headers |
 
 All requests must originate within the configured subnet and use the exact Host address/port. An Origin, if present, must match. Browser POSTs additionally require the exact Origin and `X-DozeDesk: 1`. A pairing-only interface does not serve remote controls. Legacy key and device cookie are not interchangeable.
@@ -35,7 +37,7 @@ State contains `ok`, `host`, `version`, `mode`, `audio` (volume/muted object or 
 
 ## Fixed browser actions
 
-JSON object: `action` plus the applicable `value` integer or `enabled` boolean. Unknown fields and trailing JSON are rejected. Maximum body 2048 bytes. Actions are serialized with a worker-wide 120 ms minimum interval for browser mutations.
+JSON object: `action` plus the applicable `value` integer, `enabled` boolean or optional expected `method` string. Unknown fields and trailing JSON are rejected. Maximum body 2048 bytes. Actions are serialized with a worker-wide 120 ms minimum interval for browser mutations.
 
 | Action | Parameter | Default / advanced |
 | --- | --- | --- |
@@ -44,7 +46,7 @@ JSON object: `action` plus the applicable `value` integer or `enabled` boolean. 
 | `audio.mute` | enabled boolean | Default |
 | `display.brightness` | hardware 5–100; software 15–100; optional expected method | Default, selected backend |
 | `display.release` | None | Restore only an owned current software table |
-| `scene.normal`, `scene.movie`, `scene.nightmovie` | None | Default; configurable presets (default 100/45/20%, Night movie cap 25%); no sleep/pause/unmute |
+| `scene.normal`, `scene.movie`, `scene.nightmovie` | Optional expected method | Default; configurable presets (default 100/45/20%, Night movie cap 25%); no sleep/pause/unmute |
 | `media.toggle`, `media.next`, `media.previous` | None | Advanced |
 | `media.pause` | None | Advanced, explicit pause supported only where implemented |
 | `scene.goodnight` | None | Default; optional supported pause with media grant |
@@ -53,7 +55,7 @@ JSON object: `action` plus the applicable `value` integer or `enabled` boolean. 
 
 Successful simple actions return `ok: true` and action. Viewing scenes return brightness/audio outcomes, including partial failure (502). Good Night reports individual mute/display-request/media-pause outcomes and can return 502 for partial failure. Timer cancellation does not undo actions already started.
 
-Typical errors: 400 invalid JSON/action/range, 401 missing/expired/revoked credential, 403 forbidden origin/subnet or media scope, 404 unknown route/expired legacy page, 405 invalid legacy method, 409 unavailable brightness, 413 oversized declared legacy body, 429 action rate limit, 500/502/503 native or service failure. An expired browser invitation returns 403. Timer ownership failures return 502 in this release.
+Typical errors: 400 invalid JSON/action/range, 401 missing/expired/revoked credential, 403 forbidden origin/subnet or media scope, 404 unknown route/expired legacy page, 405 invalid legacy method, 409 unavailable brightness or stale brightness method, 413 oversized declared legacy body, 429 action rate limit, 500/502/503 native or service failure. An expired browser invitation returns 403. Timer ownership failures return 502 in this release.
 
 This is an implementation reference, not a stable versioned third-party SDK. Browser API is intended for same-origin use by the bundled panel. [Security model](SECURITY.md) · [Operations](OPERATIONS.md).
 
@@ -61,3 +63,5 @@ This is an implementation reference, not a stable versioned third-party SDK. Bro
 ## Per-device preferences
 
 Authenticated same-origin POST to `/remote/api/preferences` accepts a complete preferences object with brightness_method (auto/hardware/software) and normal/movie/nightmovie, each containing integer brightness 15–100, volume_mode keep/cap/set and integer volume 0–100. The response includes the saved preferences. Invalid values, unknown fields, unavailable explicitly selected methods and unauthorized requests are rejected. Saving never executes native controls. Preferences are stored with the paired browser's hashed device ID and removed on revoke. Auto selects hardware first; explicit selections never silently fall back. The optional action method is a stale-method guard for slider and viewing-scene mutations.
+
+The language preference is browser-local (not part of the device preferences API). Static locale resources remain subject to exact Host and source-subnet checks and are available on pairing-only endpoints; no control grant is created. Machine action identifiers and JSON fields remain language-independent. The UI localizes common errors/outcomes; unrecognized server diagnostics remain English for English UI or use a localized generic error. See [locale design](LOCALIZATION.md).

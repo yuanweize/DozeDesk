@@ -7,6 +7,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"runtime/debug"
 	"sync"
 	"time"
 )
@@ -56,6 +57,7 @@ func serveInherited(ctx context.Context, a *agent, listeners []inheritedListener
 	tracker := newIdleTracker()
 	timerCtx, cancelTimer := context.WithCancel(ctx)
 	defer cancelTimer()
+	a.timerWake = make(chan struct{}, 1)
 	go a.timerLoop(timerCtx)
 	servers := make([]*http.Server, 0, len(listeners))
 	errs := make(chan error, len(listeners))
@@ -67,6 +69,7 @@ func serveInherited(ctx context.Context, a *agent, listeners []inheritedListener
 	}
 	tick := time.NewTicker(min(idle/4, 500*time.Millisecond))
 	defer tick.Stop()
+	idleTick := tick.C
 	var result error
 loop:
 	for {
@@ -78,7 +81,15 @@ loop:
 				result = fmt.Errorf("activated listener: %w", e)
 			}
 			break loop
-		case now := <-tick.C:
+		case now := <-idleTick:
+			// The gamma session is sticky until shutdown. No further idle checks needed.
+			if tracker.expired(now, idle) && a.displayLeasePending(now) && !a.timerPending() {
+				// One idle compaction for a sticky session, not a periodic GC loop.
+				debug.FreeOSMemory()
+				tick.Stop()
+				idleTick = nil
+				continue
+			}
 			if tracker.expired(now, idle) && !a.timerPending() && !a.displayLeasePending(now) {
 				break loop
 			}

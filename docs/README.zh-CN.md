@@ -1,6 +1,6 @@
 # DozeDesk 中文使用与维护指南
 
-**当前正式版本：v0.4.1。** 这是为躺在床上看电影、听音乐、准备睡觉设计的轻量电脑遥控器，不是远程桌面。不需要安装独立手机 App，不需要云服务，默认局域网直连。
+**当前正式版本：v0.4.2。** 这是为躺在床上看电影、听音乐、准备睡觉设计的轻量电脑遥控器，不是远程桌面。不需要安装独立手机 App，不需要云服务，默认局域网直连。
 
 [English README](../README.md) · [全部文档](README.md) · [后续路线图](ROADMAP.md)
 
@@ -26,7 +26,7 @@ $p = Join-Path ([IO.Path]::GetTempPath()) ("dozedesk-" + [guid]::NewGuid() + ".p
 
 1. iPhone 和电脑连接同一可信 Wi-Fi，扫描安装器二维码。
 2. 点击 **Open DozeDesk**，浏览器自动完成一次性配对，无须手动填写 Key。
-3. 点击右上角设置图标，选择 **Download signed shortcut**，从下载或文件 App 中打开签名文件，确认添加。也可在快捷指令中自行创建 URL → Open URLs，使用面板提供的复制地址。
+3. 点击右上角设置图标，展开「控制中心与快捷指令」（Control Center & shortcuts），选择「下载签名快捷指令」，从下载或文件 App 中打开签名文件，确认添加。也可在快捷指令中自行创建 URL → Open URLs，使用面板提供的复制地址。
 4. 下拉 iPhone 控制中心，添加 Shortcut 控件并选择 DozeDesk。以后点击这一个入口即可打开整个面板。
 5. 可选保留原 Screen Off 独立快捷指令，直接请求关屏；主屏幕 Web App 也可选。
 
@@ -40,6 +40,10 @@ Windows 使用安装目录中的 `dozedesk.exe remote pair`。Mac 的个性化�
 
 浏览器邀请有效 10 分钟且只能使用一次；旧关屏配对网页有效 15 分钟。设备授权最长 180 天。更换地址、清除 Cookie 或使用独立主屏幕 Web App 时可能需要重新配对。详细步骤见 [iPhone 指南](IOS.md)。
 
+## 多语言
+
+默认根据浏览器语言优先级自动选择；右上角可以手动选择或恢复自动模式，选择保存在当前浏览器。支持 16 种语言：简体中文、繁体中文、英语、捷克语、德语、西班牙语、法语、葡萄牙语、意大利语、俄语、日语、韩语、阿拉伯语、印地语、波兰语、土耳其语。不支持的语言回退英文。配对网页、遥控器和设置均采用同一套本地字典；没有翻译云服务或额外 Go 运行依赖。详见 [多语言架构](LOCALIZATION.md)。
+
 ## 当前功能与兼容性
 
 | 功能 | macOS | Windows |
@@ -48,11 +52,11 @@ Windows 使用安装目录中的 `dozedesk.exe remote pair`。Mac 的个性化�
 | 音量与静音 | 系统 AppleScript，需可调输出设备 | Core Audio；x64 音量/静音，ARM64 读取/静音 |
 | 亮度 | 优先可选 m1ddc DDC；失败则 CoreGraphics 软件调光 | DXVA2，支持且无歧义的主显示器 |
 | 媒体 | 可选 Spotify/Music，需运行中及权限 | 可选全局媒体按键，不保证明确暂停 |
-| 观影模式 | Normal 100%、Movie 45%、Night Movie 20% 且音量上限 25% | 亮度可用时同样支持 |
+| 观影模式 | 可自定义，默认 Normal 100%、Movie 45%、Night Movie 20% 且音量上限 25% | 亮度可用时同样支持 |
 | Good Night | 静音、关屏；可选明确暂停 | 静音、关屏，不盲目切换播放状态 |
 | 睡眠定时器 | 持久化，等待期间同一工作进程 | 持久化，现有单 Agent 执行 |
 
-观影模式不关屏、不暂停、不擅自取消静音。Normal 软件模式恢复原始色彩表；不是背光最大值。软件调光范围 15–100%，可能影响 HDR/颜色。无法安全调光的显示器仍按实际能力禁用。默认不自动安装亮度工具，不要求全局系统权限。Plex/IINA 专用控制、多屏、切换音频设备、完整 HTTPS PWA 等暂缓开发。
+观影模式不关屏、不暂停、不擅自取消静音。默认 Normal 软件模式恢复当前拥有的基准色彩表；不是背光最大值。软件调光范围 15–100%，可能影响 HDR/颜色。无法安全调光的显示器仍按实际能力禁用。默认不自动安装亮度工具，不要求全局系统权限。Plex/IINA 专用控制、多屏、切换音频设备、完整 HTTPS PWA 等暂缓开发。
 
 定时器支持 1–180 分钟，手机预设 15/30/60 分钟；每台电脑同一时间只有一个，只有拥有者能取消或替换。手机断开不影响已设置任务。电脑实际休眠、断电时不保证执行；迟到超过五分钟丢弃。任务先认领再执行，避免重启后重复关屏，但执行过程中崩溃可能导致遗漏或部分完成。
 
@@ -73,19 +77,19 @@ dozedesk remote revoke ID
 
 ## 运行架构和资源占用
 
-macOS launchd 持有精确绑定的 IPv4 监听 Socket，有请求时启动同一个 Go Worker。网页可见时每 15 秒查询状态；关闭后停止轮询，只读/硬件调光且无定时器时空闲约 20 秒退出。软件 Gamma 写入后同一 Worker 保持被动至本次服务结束，避免 macOS 退出时覆盖其他程序的最新调光。不重放旧亮度、不自动写入。待执行定时器使用 launchd PathState 保留或重新启动同一 Worker。没有第二个定时器进程。Windows 仍在当前登录用户会话中运行一个原生 Agent。
+macOS launchd 持有精确绑定的 IPv4 监听 Socket，有请求时启动同一个 Go Worker。网页可见时每 15 秒查询状态；关闭后停止轮询，只读/硬件调光且无定时器时空闲约 20 秒退出。软件 Gamma 写入后同一 Worker 保持被动至本次服务结束，避免 macOS 退出时覆盖其他程序的最新调光。不重放旧亮度、不自动写入。待执行定时器使用 launchd PathState 保留或重新启动同一 Worker。v0.4.2 无定时器时阻塞等待事件，软件调光会话进入空闲后停止空闲检查并一次性释放可回收 Go 内存。没有第二个定时器进程。Windows 仍在当前登录用户会话中运行一个原生 Agent。
 
-历史测量：Apple M4 Mac mini、macOS 27.0.1、v0.4.0：
+当前 v0.4.2 实测（Apple M4 Mac mini，macOS 27.0.1）：
 
 | 指标 | 实测 |
 | --- | ---: |
-| 恢复亮度后空闲 Worker | 0 |
-| 完整状态 Worker Physical Footprint | 7.94 MiB |
-| 完整状态 RSS | 17.03 MiB |
-| 本地可执行文件 | 9.02 MiB |
-| CPU 瞬时采样 | 0.4% |
+| 被动 Worker Physical Footprint | 12.4M |
+| RSS | 18,768 KiB |
+| CPU 瞬时采样 | 0.0% |
+| 本地可执行文件 | 9,622,978 bytes |
+| Gamma 比较临时分配 | 12,288 → 0 B/op |
 
-[原始资源数据](evidence/dozedesk-v0.4.0-resources.json)。这是单次真实采样；v0.3.2 的多轮延迟、内存历史数据见性能报告。
+[当前原始资源数据](evidence/dozedesk-v0.4.2-resources.json)。单次进程采样不构成严格前后对照；历史样本见性能报告。
 
 零 Worker 不代表 launchd 和内核完全无开销。CPU 为瞬时采样，延迟是同主机 HTTP 测量，不代表手机端或外网实测。详见 [性能报告与原始数据](engineering/performance.md)、[当前架构](engineering/dozedesk-architecture.md)。
 
@@ -104,30 +108,30 @@ macOS CLI 为 `~/.local/bin/dozedesk`，配置目录为 `~/Library/Application S
 
 建议路由器保留 DHCP 地址；IP 变化后需显式重新配置模式、地址和端口。macOS 查看空闲状态可用 `launchctl print gui/$(id -u)/eu.hktse.dozedesk`，不会触发 HTTP 激活。
 
-v0.3.2 三平台 CI、Windows VM 旧版迁移、macOS 原生 launchd、定时器 Worker 重启恢复、安装包校验及漏洞扫描均已通过。Windows 实体音频/显示器、iPhone 实际导入、DDC 硬件、整机休眠/重启及长期运行仍需要独立验收。未测试能力不标记为通过。详见 [测试报告](engineering/TESTING.md) 与 [完整运维指南](OPERATIONS.md)。
+v0.4.1 GitHub CI 五项与 Release 四项全部通过，实际公开安装包与校验和已重新核验。v0.4.2 本机测试包括 16 种语言、双进程调光、原生 launchd 与定时器恢复。Windows 实体音频/显示器、iPhone 实际导入、DDC 硬件、整机休眠/重启及长期运行仍需要独立验收。未测试能力不标记为通过。详见 [测试报告](engineering/TESTING.md) 与 [完整运维指南](OPERATIONS.md)。
 
-当前 v0.4.1 支持可配置观影预设、亮度方式选择和共享显示器安全，其他新增能力继续按路线图评估。
+当前 v0.4.2 支持多语言、可配置观影预设、亮度方式选择和共享显示器安全，其他新增能力继续按路线图评估。
 
 ## 意外黑屏排查
 
 v0.3.3 新增本地关屏事件日志 `display-actions.jsonl` 及上一份轮转文件。记录 UTC 时间、快捷指令/网页/定时器来源、请求 IP（如适用）、设备摘要前缀和系统调用结果；不记录密钥或 Cookie。两个文件总容量约 256 KiB，只有关屏操作才写入。通过日志可区分 DozeDesk 请求与其他软件或硬件黑屏，但不能确认物理显示器实际状态。详见 [排查方法](OPERATIONS.md#unexpected-display-blanking)。
 
-## v0.3.5 手机界面维护
+## 手机界面与快捷指令
 
 取消已在实际 iPhone 上失败的局域网直接导入入口；本地签名不等于 iCloud 分享链接。现在提供签名文件下载及手动 URL → Open URLs 两条路径。Chrome、Safari 的配对 Cookie 可能独立，使用同一个浏览器配对和打开控制面板。设置面板有明确关闭按钮、外部点击关闭及键盘关闭；实际浏览器测试了重复开关、断线恢复和四种屏幕宽度。[UI 验收](engineering/TESTING.md#v035-ui-acceptance)。
 
 
-## v0.4.0 亮度及 Apple 分享
+## 历史 v0.4.0 亮度实验与当前 Apple 分享
 
-实际 ASUS PB277 的 DDC 读取失败，软件亮度从 100% → 85% → Movie 45% → 100% 回读成功，手机无请求 22 秒仍保留调光，恢复后 Worker 退出。Movie 不改变音量；Night Movie 的上限逻辑通过模拟测试，实际非静音输出未强制改变音量。Windows 实体硬件及 iPhone 导入仍待实机验证。
+实际 ASUS PB277 的 DDC 读取失败，软件亮度从 100% → 85% → Movie 45% → 100% 回读成功，手机无请求 22 秒仍保留调光，恢复后 Worker 退出（仅 v0.4.0 历史设计；v0.4.1 起不再这样退出）。Movie 不改变音量；Night Movie 的上限逻辑通过模拟测试，实际非静音输出未强制改变音量。Windows 实体硬件及 iPhone 导入仍待实机验证。
 
 Apple 官方分享链接须由 Shortcuts 的 Copy iCloud Link 生成。签名 CLI 不能生成 iCloud 分享 ID。可选本地登记真实链接：`dozedesk remote share-link URL`，清除：`dozedesk remote share-link clear`。没有链接就只显示可靠的文件下载及手动创建方式。详见 [iPhone 指南](IOS.md) 和 [亮度报告](engineering/brightness-v0.4.0.md)。
 
 
-## v0.4.1 亮度与设置
+## 当前亮度与设置
 
 设置选择 Auto（优先硬件）、Hardware 或 Software；仅可用的方式可新选。Normal、Movie、Night Movie 的亮度及音量策略可分别配置：保持、限幅或指定音量。保存只保存当前浏览器的配置，点击场景才执行，不更改静音/播放。外部应用调整 Gamma 后，DozeDesk 不再拥有该色彩表；下一次主动调节使用最新表作为基准。软件 100% 是当前基准，不是绝对背光。硬件调整不自动撤销软件调光。
 
-实际双进程实验发现旧 Gamma 写入者退出可使外部最新调光被 macOS 重置，故本版使用单 Worker 被动会话保留策略，明确停止或升级服务可能触发系统恢复。详见 [共享显示器工程报告](engineering/brightness-v0.4.1.md)。
+实际双进程实验发现旧 Gamma 写入者退出可使外部最新调光被 macOS 重置，故 v0.4.1 起使用单 Worker 被动会话保留策略，明确停止或升级服务可能触发系统恢复。详见 [共享显示器工程报告](engineering/brightness-v0.4.1.md)。
 
-本次 v0.4.1 被动会话实测 Physical Footprint 13.1M，瞬时 CPU 0.0%。[原始资源证据](evidence/dozedesk-v0.4.1-resources.json)。单次采样，非长期平均。
+历史 v0.4.1 被动会话实测 Physical Footprint 13.1M，瞬时 CPU 0.0%。[原始资源证据](evidence/dozedesk-v0.4.1-resources.json)。单次采样，非长期平均。

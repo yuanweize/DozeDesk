@@ -1,0 +1,22 @@
+{
+  "version": "0.4.2",
+  "external_writer": "separate Swift CoreGraphics process, not MonitorControl GUI",
+  "monitor_control_detected": true,
+  "initial_dozedesk_ratio": 0.9,
+  "external_ratio": 0.85,
+  "no_reassert_on_three_reads": true,
+  "external_ratio_after_idle": [
+    0.85,
+    0.85,
+    0.85
+  ],
+  "passive_worker_retained_after_external_change": true,
+  "new_explicit_dimming_ratio": [
+    0.765,
+    0.765,
+    0.765
+  ],
+  "release_restored_external_baseline": true,
+  "original_restored": true,
+  "native_audio_or_sleep_effects": false
+}

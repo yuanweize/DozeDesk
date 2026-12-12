@@ -1,0 +1,33 @@
+{
+  "version": "0.4.2",
+  "host": "Apple M4 Mac mini",
+  "os": "27.0.1",
+  "workload": "after real shared gamma test and 20s idle compaction; no pending timer; same passive worker, not a controlled comparison",
+  "rss_kib": 18768,
+  "cpu_percent_snapshot": 0.0,
+  "cpu_time": "0:00.14",
+  "Physical footprint": "12.4M",
+  "Physical footprint (peak)": "12.4M",
+  "binary_bytes": 9622978,
+  "timer_pending": false,
+  "gamma_compare_benchmark": {
+    "table_entries_per_channel": 1024,
+    "reference_ns": [
+      5555,
+      5691,
+      5587
+    ],
+    "in_place_ns": [
+      4354,
+      4419,
+      4318
+    ],
+    "reference_bytes_per_op": 12288,
+    "in_place_bytes_per_op": 0,
+    "reference_allocs_per_op": 3,
+    "in_place_allocs_per_op": 0
+  },
+  "locale_count": 16,
+  "messages_per_locale": 137,
+  "locale_json_bytes": 120093
+}

@@ -136,3 +136,13 @@ details{margin:12px 0}summary{cursor:pointer;min-height:44px;padding:10px 0;colo
 .view-mode{min-height:76px;gap:4px;padding:8px}.viewing-modes{margin-top:8px}
 .end-label{margin:11px 2px 6px}
 .timer p{margin:6px 0}.presets{margin-top:8px}
+
+.header-controls{display:flex;align-items:center;gap:7px;min-width:0}
+#language{font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:44px;max-width:112px;color:var(--fg);background:var(--panel);border:1px solid var(--edge);border-radius:11px;padding:5px 7px}
+#language:focus-visible{outline:2px solid var(--accent)}
+.view-mode strong,.view-mode span,.preset-name,.action-tile span,.setting-row label{overflow-wrap:anywhere}
+.action-tile strong{font-size:15px;overflow-wrap:anywhere}
+[dir=rtl] .percent-field span{right:auto;left:7px}[dir=rtl] .percent-field input{padding-right:7px!important;padding-left:20px!important}
+input[type=range],#panel-url,#paircode,.percent-field input{direction:ltr}
+[dir=rtl] .view-mode{text-align:start}
+@media(max-width:350px){.brand img{width:34px;height:34px}.brand{gap:6px}.tagline{display:none}#language{max-width:88px}.header-controls{gap:5px}.top{gap:6px}}

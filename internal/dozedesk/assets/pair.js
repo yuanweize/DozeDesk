@@ -2,7 +2,7 @@ document.querySelectorAll('button[data-copy]').forEach(button=>button.addEventLi
  const input=document.getElementById(button.dataset.copy);let ok=false;
  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(input.value);ok=true;}}catch{}
  if(!ok){input.focus();input.select();input.setSelectionRange(0,input.value.length);try{ok=document.execCommand('copy');}catch{}}
- button.textContent=ok?'Copied':'Select & copy';setTimeout(()=>button.textContent='Copy',1800);
+ button.textContent=ok?t('Copied'):t('Select and copy the URL manually');setTimeout(()=>button.textContent=t('Copy'),1800);
 }));
 
 // iOS Home Screen photo selection expects a raster image. Render the canonical
@@ -20,5 +20,7 @@ document.getElementById('save-home-icon')?.addEventListener('click', async (even
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');a.href=url;a.download='DozeDesk-icon.png';a.click();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
- } catch { button.textContent='Save vector artwork instead'; }
+ } catch { button.textContent=t('Save vector artwork'); }
 });
+
+I18n.init();

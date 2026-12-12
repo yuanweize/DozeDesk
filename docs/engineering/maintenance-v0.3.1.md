@@ -1,6 +1,6 @@
 # Historical release audit — DozeDesk v0.3.1 naming migration
 
-> Version-specific record. Current release v0.3.2 uses a patched Go toolchain; see [current architecture](dozedesk-architecture.md), [operations](../OPERATIONS.md) and [latest performance](performance.md). Original measurements below remain unchanged.
+> Version-specific record. The subsequent v0.3.2 release introduced a patched Go toolchain; see [current architecture](dozedesk-architecture.md), [operations](../OPERATIONS.md) and [latest performance](performance.md). Original measurements below remain unchanged.
 
 ## Decisions and actual migration
 

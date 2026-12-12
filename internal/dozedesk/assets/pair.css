@@ -54,3 +54,5 @@ ol { margin: 7px 0 0; padding-left: 22px; color: var(--muted); font-size: 14px; 
 li { padding: 4px 0; }
 footer { text-align: center; font-size: 12px; color: var(--muted); padding: 10px 0; }
 a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+header{position:relative}#language{display:block;margin:0 0 12px auto;min-height:44px;max-width:160px;font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:6px}input[readonly]{direction:ltr}

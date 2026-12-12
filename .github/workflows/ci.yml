@@ -21,6 +21,9 @@ jobs:
           go-version: '1.26.12'
       - run: go test ./...
       - run: go vet ./...
+      - name: Validate embedded translations
+        if: runner.os == 'Linux'
+        run: python3 scripts/i18n/generate.py --check
       - name: Validate local documentation links
         if: runner.os == 'Linux'
         run: python3 scripts/check-docs.py

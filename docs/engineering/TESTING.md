@@ -1,8 +1,12 @@
 # Testing and release acceptance
 
-**Current baseline: v0.4.1.** Distinguish source checks, disposable VM integration, installed-host measurements and physical device acceptance. Passing CI does not establish every hardware capability.
+**Current baseline: v0.4.2.** Distinguish source checks, disposable VM integration, installed-host measurements and physical device acceptance. Passing CI does not establish every hardware capability.
 
-## Verified evidence
+## Current v0.4.2 verification
+
+See the newest acceptance section below. The v0.4.1 release was independently rechecked: [CI 5/5](https://github.com/yuanweize/DozeDesk/actions/runs/48980302015), [Release 4/4](https://github.com/yuanweize/DozeDesk/actions/runs/48980302011), all five ZIPs and both bootstrap files downloaded and verified against the published SHA-256 manifest; macOS latest bootstrap --verify-only passed.
+
+## Historical v0.3.2 evidence
 
 The table below retains the recorded v0.3.2 release evidence. v0.3.3 adds mocked display-audit source/outcome/rotation tests, and checks distribution-local document links. Consult the current tag workflow for new release results.
 
@@ -43,7 +47,7 @@ DOZEDESK_LAUNCHD_CI=1 go test ./internal/dozedesk -run '^TestNative(LaunchdInteg
 bash scripts/test-bootstrap.sh
 ```
 
-The Windows VM lifecycle script requires a disposable GitHub Actions runner; it rebuilds and installs the previous release, then migrates and uninstalls it. Do not run that script on a normal production desktop. The Windows bootstrap smoke script tests archive integrity. The release workflow checks tag/binary version, platform tests, native lifecycle, vulnerability scans and package construction before publishing. For future releases, the packaging script validates local document links in every staged native distribution before ZIP creation. Python 3 is a developer/CI requirement for this check, not an installed runtime dependency.
+The Windows VM lifecycle script requires a disposable GitHub Actions runner; it rebuilds and installs the previous release, then migrates and uninstalls it. Do not run that script on a normal production desktop. The Windows bootstrap smoke script tests archive integrity. The release workflow checks tag/binary version, platform tests, native lifecycle, vulnerability scans and package construction before publishing. The packaging script validates local document links in every staged native distribution before ZIP creation. Python 3 is a developer/CI requirement for this check, not an installed runtime dependency.
 
 ## Test coverage and invariants
 
@@ -61,7 +65,7 @@ New capability work is deferred in the [roadmap](../ROADMAP.md). Do not mark an 
 
 ## v0.3.5 UI acceptance
 
-Real installed Mac service, isolated Chrome mobile touch emulation: fresh browser pairing, five repeated settings open/close cycles, refresh while settings is open, close via button/Escape/backdrop, 320/375/390/430 CSS-pixel viewport widths with no horizontal overflow, actual emulated network loss and reconnection, offline action disabling, signed file delivery and no JavaScript exceptions. No display, media or audio effects were executed. [JSON evidence](../evidence/dozedesk-v0.3.5-ui.json). Reproduce on a configured Mac with Chrome and Node supporting native WebSocket: `node scripts/test-mobile-ui.mjs`. Physical iPhone import remains unverified; the failed v0.3.4 local import scheme is intentionally absent.
+Real installed Mac service, isolated Chrome mobile touch emulation: fresh browser pairing, five repeated settings open/close cycles, refresh while settings is open, close via button/Escape/backdrop, 320/375/390/430 CSS-pixel viewport widths with no horizontal overflow, actual emulated network loss and reconnection, offline action disabling, signed file delivery and no JavaScript exceptions. No display, media or audio effects were executed. [JSON evidence](../evidence/dozedesk-v0.3.5-ui.json). Reproduce the current UI test on a configured Mac with Chrome and Node supporting native WebSocket: `node scripts/test-mobile-ui.mjs`; historical screenshots/results retain their version labels. Physical iPhone import remains unverified; the failed v0.3.4 local import scheme is intentionally absent.
 
 
 ## v0.4.0 actual installed Mac acceptance
@@ -92,3 +96,14 @@ node scripts/test-mobile-ui.mjs
 [External writer evidence](../evidence/dozedesk-v0.4.1-external-dimming.json) · [Custom preset evidence](../evidence/dozedesk-v0.4.1-custom-preset.json) · [UI evidence](../evidence/dozedesk-v0.4.1-ui.json) · [Resource sample](../evidence/dozedesk-v0.4.1-resources.json).
 
 Opt-in actual display test (requires an awake, unused Mac display and developer tools): `python3 scripts/test-external-dimming-macos.py`. Browser-only test: `node scripts/test-mobile-ui.mjs`.
+
+
+## v0.4.2 localization and passive runtime acceptance
+
+- Generated 16 locale catalogs, 137 messages each; key/placeholder parity and allowlisted route tests passed.
+- Actual installed Mac service and Chromium mobile test: automatic cs-CZ selection, all 16 language switches, 320/390 px layouts, Arabic RTL, manual Traditional Chinese persistence and fallback matching. Existing settings, pairing, offline recovery and signed-file tests passed; no JS exceptions.
+- Actual independent Swift CoreGraphics writer revalidated the 85% external adjustment across the idle interval, then explicit relative dimming and restoration. MonitorControl was running; its own UI was not automated.
+- Disposable native launchd activation and killed-worker timer recovery passed. Native display effects mocked in CI. The timer loop waits for notifications when no timer exists and still checks a pending timer once per second.
+- Three-run Gamma comparison benchmark and separate passive resource sample: [raw evidence](../evidence/dozedesk-v0.4.2-resources.json).
+
+[UI evidence](../evidence/dozedesk-v0.4.2-ui.json) · [External writer evidence](../evidence/dozedesk-v0.4.2-external-dimming.json) · [Locale coverage](../LOCALIZATION.md). Full physical iPhone, Windows hardware, real hardware DDC and native-speaker translation review remain open; browser emulation is not a physical-device guarantee.

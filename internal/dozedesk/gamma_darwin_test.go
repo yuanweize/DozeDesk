@@ -70,3 +70,29 @@ func TestExternalGammaIsNextExplicitBaseline(t *testing.T) {
 		t.Fatal("owned adjustments compounded")
 	}
 }
+
+func BenchmarkGammaCompare(b *testing.B) {
+	n := 1024
+	v := make([]float32, n)
+	for i := range v {
+		v[i] = float32(i) / float32(n-1)
+	}
+	base := gammaTable{v, v, v}
+	actual := scaleGamma(base, 45)
+	b.Run("allocated-reference", func(b *testing.B) {
+		b.ReportAllocs()
+		for i := 0; i < b.N; i++ {
+			if !sameGamma(actual, scaleGamma(base, 45)) {
+				b.Fatal("mismatch")
+			}
+		}
+	})
+	b.Run("in-place", func(b *testing.B) {
+		b.ReportAllocs()
+		for i := 0; i < b.N; i++ {
+			if !sameScaledGamma(actual, base, 45) {
+				b.Fatal("mismatch")
+			}
+		}
+	})
+}

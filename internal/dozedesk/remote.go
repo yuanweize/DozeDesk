@@ -229,13 +229,7 @@ func (a *agent) remoteHandler(w http.ResponseWriter, r *http.Request, ep Endpoin
 			"/remote/icon.svg": {"icon.svg", "image/svg+xml"},
 		}
 		if f, ok := files[path]; ok {
-			b, e := assets.ReadFile("assets/" + f.file)
-			if e != nil {
-				http.NotFound(w, r)
-				return
-			}
-			w.Header().Set("Content-Type", f.kind)
-			_, _ = w.Write(b)
+			embeddedAsset(w, r, f.file, f.kind)
 			return
 		}
 	}

@@ -2,6 +2,14 @@
 
 > Entries describe their original releases. For current behavior see the [documentation index](docs/README.md).
 
+## 0.4.2 — Browser localization and passive runtime optimization
+
+- Add 16 embedded locales, browser-priority detection, top-right manual selection, persisted browser preference, Simplified/Traditional Chinese and Arabic RTL.
+- Localize pairing and remote pages, including settings, capability feedback, common errors and accessibility labels; load only the selected locale without an external translation service or Go i18n dependency.
+- Use notification-based idle timer waiting, stop idle ticks for a settled sticky gamma session, release unused Go heap once, and compare gamma tables without temporary scaled arrays.
+- Preserve current live-state control, preset authorization, independent hardware/software brightness and passive coexistence with external writers.
+- Add generated catalog parity checks to CI, real mobile-browser locale tests, actual external writer and microbenchmark evidence, and update current documentation.
+
 ## 0.4.1 — Configurable presets and shared-display safety
 
 - Per-device Auto/Hardware/Software selection based on live capability; Auto prefers hardware. Backend selection and preset saves have no native side effects.

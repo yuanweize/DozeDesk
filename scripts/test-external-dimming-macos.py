@@ -62,7 +62,7 @@ with tempfile.TemporaryDirectory(prefix="dozedesk-external-test-") as tmp:
  def matches(vals,expected):
   return len(vals)==3 and all(abs(v-expected)<.008 for v in vals)
  try:
-  s=req("state");assert s["version"]=="0.4.1" and s["brightness_mode"]=="software" and s["brightness"]==100
+  s=req("state");assert s["version"]=="0.4.2" and s["brightness_mode"]=="software" and s["brightness"]==100
   assert not s["brightness_capabilities"]["software_active"],"Existing software dim"
   helper=subprocess.Popen([str(p/"probe")],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
   assert matches(command("read"),1)
@@ -88,8 +88,8 @@ with tempfile.TemporaryDirectory(prefix="dozedesk-external-test-") as tmp:
   assert req("state")["brightness_capabilities"]["software_session"]
   action(100);assert matches(command("read"),.85)
   assert matches(command("1"),1);changed=False
-  result={"version":"0.4.1","external_writer":"separate Swift CoreGraphics process, not MonitorControl GUI","monitor_control_detected":s["brightness_capabilities"]["monitor_control"],"initial_dozedesk_ratio":.9,"external_ratio":.85,"no_reassert_on_three_reads":True,"external_ratio_after_idle":after_idle,"passive_worker_retained_after_external_change":not exited,"new_explicit_dimming_ratio":relative,"release_restored_external_baseline":True,"original_restored":True,"native_audio_or_sleep_effects":False}
-  print(json.dumps(result),flush=True);pathlib.Path("docs/evidence/dozedesk-v0.4.1-external-dimming.json").write_text(json.dumps(result,indent=2)+"\n")
+  result={"version":"0.4.2","external_writer":"separate Swift CoreGraphics process, not MonitorControl GUI","monitor_control_detected":s["brightness_capabilities"]["monitor_control"],"initial_dozedesk_ratio":.9,"external_ratio":.85,"no_reassert_on_three_reads":True,"external_ratio_after_idle":after_idle,"passive_worker_retained_after_external_change":not exited,"new_explicit_dimming_ratio":relative,"release_restored_external_baseline":True,"original_restored":True,"native_audio_or_sleep_effects":False}
+  print(json.dumps(result),flush=True);pathlib.Path("docs/evidence/dozedesk-v0.4.2-external-dimming.json").write_text(json.dumps(result,indent=2)+"\n")
  finally:
   if helper:
    try:

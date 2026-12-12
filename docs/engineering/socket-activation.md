@@ -1,8 +1,8 @@
 # Runtime lifecycle and socket activation
 
-**Current baseline: DozeDesk v0.4.1.** [System architecture](dozedesk-architecture.md) · [Measured resources](performance.md) · [Historical ADR](../history/adr-002-v0.2.0.md)
+**Current baseline: DozeDesk v0.4.2.** [System architecture](dozedesk-architecture.md) · [Measured resources](performance.md) · [Historical ADR](../history/adr-002-v0.2.0.md)
 
-## macOS: no idle application worker
+## macOS: conditional zero-worker idle
 
 The per-user LaunchAgent `eu.hktse.dozedesk` owns one exact IPv4 socket per configured endpoint. It launches the installed CLI with `serve-activated` when a connection arrives. The worker obtains the descriptors through Apple's public `launch_activate_socket()` API via the pinned purego FFI bridge, checks their addresses against the configuration and owns only its copies. launchd retains the original sockets.
 
@@ -10,7 +10,7 @@ The per-user LaunchAgent `eu.hktse.dozedesk` owns one exact IPv4 socket per conf
 - One worker serves pairing assets, browser control, legacy display requests, and the timer. No extra web server or timer daemon.
 - Activated HTTP keep-alives are disabled; the connection tracker counts live connections. Idle exit occurs after 20 seconds without a live connection **and** without a pending/executing timer or software-dimming session lease. Shutdown drains accepted requests for up to 12 seconds.
 - A visible browser refreshes state every 15 seconds. Backgrounded pages stop polling; the grace period then allows exit if no timer or software session is active. A phone disconnect does not cancel a timer.
-- While a timer is pending the same worker checks once per second; launchd can restart it if the process dies. After completion/cancellation the idle policy resumes.
+- With no pending timer, the timer loop blocks on a coalescing schedule/cancel notification. While a timer is pending the same worker checks once per second; launchd can restart it if the process dies. After completion/cancellation the idle policy resumes.
 
 ```mermaid
 stateDiagram-v2
@@ -29,7 +29,7 @@ Zero means no dedicated DozeDesk worker, not zero memory or CPU in launchd/kerne
 
 ## Software-dimming session lease (v0.4.1)
 
-A two-process test found that macOS 27 can reset a newer external gamma table when a previous writer exits, even though no DozeDesk read wrote anything. Retaining the process only while its own dim is active was therefore unsafe. After a native gamma write, the same worker remains passive until explicit service stop or session end. Reads report actual current ownership; they never reapply the old target. No extra daemon, gamma polling, launchd PathState, power assertion or boot replay. Hardware-only and read-only sessions retain socket activation and ordinary idle exit. [Engineering report](brightness-v0.4.1.md).
+A two-process test found that macOS 27 can reset a newer external gamma table when a previous writer exits, even though no DozeDesk read wrote anything. Retaining the process only while its own dim is active was therefore unsafe. After a native gamma write, the same worker remains passive until explicit service stop or session end. Reads report actual current ownership; they never reapply the old target. No extra daemon, gamma polling, launchd PathState, power assertion or boot replay. Since v0.4.2 the sticky session stops idle checks after its first quiescent interval and performs one Go heap compaction; it does not continuously force GC. Hardware-only and read-only sessions retain socket activation and ordinary idle exit. [Engineering report](brightness-v0.4.1.md).
 
 ## Windows: one interactive-session agent
 
@@ -55,4 +55,4 @@ DOZEDESK_LAUNCHD_CI=1 go test ./internal/dozedesk -run '^TestNative(LaunchdInteg
 
 The test confirms repeated activation/exit and recovery after killing a test worker with a pending timer. Native display effects are mocked. Whole-system reboot, sleep/wake endurance and physical display behavior are distinct acceptance tests.
 
-See [validation matrix](TESTING.md) for actual CI results and [performance](performance.md) for v0.3.2 measurements. For the original Python/Go resident comparison and the v0.2.0 design rationale, consult the [historical record](../history/adr-002-v0.2.0.md).
+See [validation matrix](TESTING.md) for actual CI results and [performance](performance.md) for current and historical measurements. For the original Python/Go resident comparison and the v0.2.0 design rationale, consult the [historical record](../history/adr-002-v0.2.0.md).

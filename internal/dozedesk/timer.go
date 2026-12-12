@@ -30,7 +30,11 @@ func (a *agent) setTimer(d deviceRecord, minutes int) error {
 	if e != nil && !os.IsNotExist(e) {
 		return e
 	}
-	return writeJSON(timerPath(a.dir), remoteTimer{d.ID, time.Now().Add(time.Duration(minutes) * time.Minute).Unix()})
+	e = writeJSON(timerPath(a.dir), remoteTimer{d.ID, time.Now().Add(time.Duration(minutes) * time.Minute).Unix()})
+	if e == nil {
+		a.notifyTimer()
+	}
+	return e
 }
 func (a *agent) cancelTimer(owner string) error {
 	var old remoteTimer
@@ -43,7 +47,11 @@ func (a *agent) cancelTimer(owner string) error {
 	if old.Owner != owner {
 		return errors.New("another device owns timer")
 	}
-	return os.Remove(timerPath(a.dir))
+	e := os.Remove(timerPath(a.dir))
+	if e == nil {
+		a.notifyTimer()
+	}
+	return e
 }
 func (a *agent) timerPending() bool {
 	if a.timerBusy.Load() {
@@ -88,17 +96,36 @@ func (a *agent) fireTimer(now time.Time) {
 	result := a.goodnight(ops, d.Advanced, "timer.goodnight", "", d.ID)
 	_ = writeJSON(filepath.Join(a.dir, "timer-result.json"), M{"due": t.Due, "completed": time.Now().Unix(), "result": result})
 }
+
+// A buffered notification coalesces API schedule/cancel operations. Only the
+// local CLI can revoke a device externally; it cannot create a timer.
+func (a *agent) notifyTimer() {
+	select {
+	case a.timerWake <- struct{}{}:
+	default:
+	}
+}
 func (a *agent) timerLoop(ctx context.Context) {
-	ticker := time.NewTicker(time.Second)
-	defer ticker.Stop()
 	for {
+		if !a.timerPending() {
+			select {
+			case <-ctx.Done():
+				return
+			case <-a.timerWake:
+			}
+			continue
+		}
+		// Check pending timers once per second to honor wall clock changes and
+		// external revocation, but do not wake at all when there is no timer.
+		timer := time.NewTimer(time.Second)
 		select {
 		case <-ctx.Done():
+			timer.Stop()
 			return
-		case now := <-ticker.C:
-			if a.timerPending() {
-				a.fireTimer(now)
-			}
+		case <-a.timerWake:
+			timer.Stop()
+		case now := <-timer.C:
+			a.fireTimer(now)
 		}
 	}
 }

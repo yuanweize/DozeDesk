@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"html/template"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -36,6 +37,7 @@ type agent struct {
 	last       time.Time
 	remoteLast time.Time
 	timerBusy  atomic.Bool
+	timerWake  chan struct{}
 	remote     *remoteOps
 }
 
@@ -66,6 +68,9 @@ func (a *agent) handler(ep Endpoint) http.Handler {
 		}
 		if o := r.Header.Get("Origin"); o != "" && o != "http://"+host {
 			jsonReply(w, 403, M{"ok": false})
+			return
+		}
+		if r.Method == "GET" && serveLocale(w, r) {
 			return
 		}
 		if strings.HasPrefix(r.URL.Path, "/remote/") {
@@ -227,6 +232,7 @@ func serve(dir string, c Config) error {
 	a := &agent{dir: dir, config: c, sleep: sleepDisplay}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	a.timerWake = make(chan struct{}, 1)
 	go a.timerLoop(ctx)
 	var wg sync.WaitGroup
 	for _, ep := range c.Endpoints {
@@ -279,4 +285,15 @@ func serve(dir string, c Config) error {
 	<-ctx.Done()
 	wg.Wait()
 	return nil
+}
+
+func embeddedAsset(w http.ResponseWriter, r *http.Request, name, kind string) {
+	f, e := assets.Open("assets/" + name)
+	if e != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer f.Close()
+	w.Header().Set("Content-Type", kind)
+	_, _ = io.Copy(w, f)
 }

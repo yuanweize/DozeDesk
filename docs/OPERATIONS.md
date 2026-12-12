@@ -1,12 +1,12 @@
 # Installation, migration and operations
 
-Current release: v0.4.1. Use the latest regular release through the [one-command installers](../README.md#quick-start). No Go runtime, administrator account, Python, Docker or separate server is needed for normal use.
+Current release: v0.4.2. Use the latest regular release through the [one-command installers](../README.md#quick-start). No Go runtime, administrator account, Python, Docker or separate server is needed for normal use.
 
 ## First install and update
 
 Choose LAN (default), Tailscale or both. Default port 18745. The bootstrap resolves one release tag and verifies the archive SHA-256 before extraction and checking the executable version. This is download integrity verification, not independent code signing. Inspect the installer if desired.
 
-Run the same installer for upgrades. A plain install with an existing config preserves its address, port, network mode and key; no new pairing page is generated. Browser device records and pending timer state remain in the data directory. Prefer to complete/cancel timers before maintenance.
+Run the same installer for upgrades. A plain install with an existing config preserves its address, port, network mode and key; no new pairing page is generated. Browser device records and preferences remain in the data directory. Cancel or complete a pending timer before upgrade; the installer refuses active pending timers.
 
 The rename migration from ScreenOff to DozeDesk requires a plain install (or --no-pair), refuses a conflicting new state directory or pending legacy timer, stops the old service, moves state, installs and checks the new one, then removes obsolete executable/autostart entries. It attempts rollback on failure; this is not an atomic transaction across power loss. If interrupted, inspect both directories and services before retrying. Do not delete either config blindly. Do not downgrade in place using old ScreenOff binaries. [Migration evidence](engineering/maintenance-v0.3.1.md).
 
@@ -19,6 +19,8 @@ The rename migration from ScreenOff to DozeDesk requires a plain install (or --n
 | `dozedesk install --mode tailscale` / `--mode both` | Optional network modes |
 | `dozedesk pair [--personalized]` | Legacy QR + separate browser invite |
 | `dozedesk remote pair [--personalized] [--advanced]` | Direct browser invite |
+| `dozedesk remote launcher` | Prepare signed URL-only launchers on macOS |
+| `dozedesk remote share-link URL-or-clear` | Register or clear an official Apple share URL |
 | `dozedesk remote devices` | List device IDs and grants |
 | `dozedesk remote enable-media ID` / `disable-media ID` | Local advanced permission change |
 | `dozedesk remote revoke ID` | Revoke device |
@@ -42,6 +44,7 @@ Use [iPhone guide](IOS.md). Basic browser pairing needs no key entry. The option
 | --- | --- |
 | Page does not load | Verify same trusted network, configured address, guest isolation, local network permission and firewall; run doctor |
 | IP or port changed | Reconfigure explicitly; generate new pairing/shortcut as needed |
+| Wrong interface language | Use the top-right selector; Auto follows browser language priority; reset browser storage only if necessary (may also remove pairing) |
 | Browser 401 | Generate a fresh remote invite; old legacy key cannot authorize browser |
 | Legacy 401 | Verify dedicated Authorization value or regenerate legacy shortcut |
 | 403 | Exact Host/origin, subnet, and relevant media grant |
@@ -65,7 +68,7 @@ Normal uninstall stops autostart and cancels pending timer, retains config and C
 
 ## Unexpected display blanking
 
-DozeDesk v0.3.3 records display requests in two private local JSONL files, with no background collector. On macOS inspect them without activating the worker:
+Since v0.3.3 DozeDesk records display requests in two private local JSONL files, with no background collector. On macOS inspect them without activating the worker:
 
 ```bash
 base="$HOME/Library/Application Support/DozeDesk"
@@ -88,6 +91,6 @@ Auto selects readable hardware DDC before CoreGraphics software dimming. Setting
 
 Read-only queries never write gamma or DDC. A changed external gamma table relinquishes ownership; the next explicit adjustment uses the current table as its new baseline. Software 100% means restore the baseline of the current DozeDesk adjustment, not an absolute hardware brightness. A stale record from a different process cannot claim ownership.
 
-Real testing showed macOS 27 can restore system gamma when an earlier writer exits even if another app subsequently changed it. Thus after any native software gamma write the existing single worker stays passive for the current service/login session. No gamma polling, retries, power assertions or extra daemon are added. Read-only/hardware-only sessions retain idle exit. Explicit uninstall, upgrade, crash or logout can still cause OS color restoration. Uninstall removes private calibration metadata after stopping the service, without a new process writing gamma.
+Real testing showed macOS 27 can restore system gamma when an earlier writer exits even if another app subsequently changed it. Thus after any native software gamma write the existing single worker stays passive for the current service/login session. No gamma polling, retries, power assertions or extra daemon are added. Since v0.4.2 the idle check stops after the passive session settles and the timer goroutine blocks when no timer exists; a one-time Go memory compaction returns releasable heap pages. Read-only/hardware-only sessions retain idle exit. Explicit uninstall, upgrade, crash or logout can still cause OS color restoration. Uninstall removes private calibration metadata after stopping the service, without a new process writing gamma.
 
 For hardware DDC check the monitor OSD DDC/CI setting, direct display cable and adapter support. A compatible m1ddc executable is optional; the ordinary software path requires no Homebrew. [Shared-display report](engineering/brightness-v0.4.1.md).

@@ -1,10 +1,10 @@
 # DozeDesk system architecture
 
-**Current implementation: v0.4.1**, built with Go 1.26.12. This document describes implemented behavior, not a proposed future design. [Runtime lifecycle](socket-activation.md) · [API](../API.md) · [Security](../SECURITY.md) · [Validation](TESTING.md)
+**Current implementation: v0.4.2**, built with Go 1.26.12. This document describes implemented behavior, not a proposed future design. [Runtime lifecycle](socket-activation.md) · [API](../API.md) · [Security](../SECURITY.md) · [Validation](TESTING.md)
 
 ## Product boundary and design decisions
 
-DozeDesk is a local-first bedside computer remote: one iPhone Control Center shortcut opens a mobile web panel, while a separate Screen Off shortcut immediately requests display sleep. No dedicated phone app, cloud relay, account, database, external UI server or mandatory VPN. The core feature set is frozen; future ideas are in the [roadmap](../ROADMAP.md).
+DozeDesk is a local-first bedside computer remote: one iPhone Control Center shortcut opens a mobile web panel, while a separate Screen Off shortcut immediately requests display sleep. No dedicated phone app, required cloud relay, account, database, external UI server or mandatory VPN. Further capabilities remain subject to validation; future ideas are in the [roadmap](../ROADMAP.md).
 
 ```mermaid
 flowchart TD
@@ -19,7 +19,8 @@ flowchart TD
     Engine --> OS["Platform adapters"]
     Engine --> Timer["Owner-bound persisted timer"]
     Engine --> State["Private JSON state"]
-    OS --> Mac["macOS: pmset, AppleScript, optional m1ddc"]
+    OS --> Mac["macOS: pmset, AppleScript, optional m1ddc, CoreGraphics"]
+    UI --> Locale["Static locale selection and dictionary"]
     OS --> Win["Windows: Win32, Core Audio, DXVA2"]
     Launch["macOS launchd sockets + timer PathState"] --> Engine
     Run["Windows HKCU Run: one agent"] --> Engine
@@ -35,17 +36,19 @@ flowchart TD
 | `remote.go` | One-time browser grants, cookie authentication, scoped actions, local device management |
 | `display_audit.go` | Central display request wrapper, source and outcome audit |
 | `timer.go` | Persistent single-owner timer, cancellation, late expiry, at-most-once execution |
+| `locale.go`, `assets/i18n.js`, `assets/locales/` | Allowlisted static locale delivery and browser-only language selection |
+| `launcher.go` | Endpoint-specific signed URL-only launcher cache |
 | `shortcut.go` | Embedded assets, QR pairing workflow and Apple signing |
 | `activation_darwin.go`, `socket_server.go` | Inherited listeners, connection tracking, idle lifecycle |
 | `platform_darwin.go`, `platform_windows.go` | Native display command, install/autostart/rollback |
-| `gamma_darwin.go`, `scenes.go` | Validated software dimming, conditional worker lease, viewing presets |
+| `gamma_darwin.go`, `scenes.go` | Validated software dimming, passive session worker lease, viewing presets |
 | `preferences.go` | Capability selection and per-device preset validation |
 | `share_link.go` | Local opt-in official iCloud URL registry |
 | `control_darwin.go`, `control_windows.go`, `brightness_windows.go` | OS-specific audio, brightness and media adapters |
 | `migration*.go` | Explicit one-way migration from prior product naming |
 | `assets/` | Local HTML/CSS/JS, SVG and three signed generic shortcut templates |
 
-One Go module, three direct third-party dependencies (QR, plist, purego). Plain JavaScript and CSS are embedded at build time; no frontend build/runtime dependency. The browser sends slider values on release, polls while visible, and uses no persistent WebSocket. State is read from the computer; unsupported features are disabled.
+One Go module, three direct third-party dependencies (QR, plist, purego). Plain JavaScript and CSS are embedded at build time; no frontend build/runtime dependency. Language catalogs are loaded on demand, one at a time in the browser; language selection stays in browser localStorage and does not change control state. [Localization](../LOCALIZATION.md). The browser sends slider values on release, polls while visible, and uses no persistent WebSocket. State is read from the computer; unsupported features are disabled.
 
 ## Transport and authorization
 
@@ -74,7 +77,7 @@ The per-user configuration directory is `~/Library/Application Support/DozeDesk`
 | --- | --- |
 | `config.json` | Schema version, legacy token, port, endpoints and pairing IP |
 | `pair.json`, `pair/` | Current legacy pairing capability and optional personalized files |
-| `remote-invites/` | Hash-indexed expiring one-time invitations, optional URL-only signed file |
+| `remote-invites/` | Hash-indexed expiring one-time invitations; URL-only launchers use separate cache |
 | `remote-devices/` | Device records, media override, per-device preferences (obsolete per-device launcher files are no longer used) |
 | `launchers-v2/` | Endpoint-specific signed URL-only launcher cache |
 | `gamma-state/` | Bounded original and intended/previous display calibration journal |
@@ -84,7 +87,7 @@ The per-user configuration directory is `~/Library/Application Support/DozeDesk`
 | `display-actions.jsonl`, `display-actions.jsonl.previous` | Bounded local display request/response journal |
 | `runtime.log`, `agent.log` | Local diagnostic logs where present |
 
-JSON writes use temporary files and rename. There is one timer per computer, 1–180 minutes, owner-controlled. A pending timer prevents the macOS worker from exiting; it survives worker restart. Before execution, check ownership/expiry and remove the pending file to claim at most once. More than five minutes late means discard. Crash after claim can cause a missed or partial scene, not automatic repetition. No OS wake lock or sleep policy change. The separate software-dimming session lease is in-memory only; it is not a launchd PathState or auto-replay mechanism. [Shared-display ADR](brightness-v0.4.1.md).
+JSON writes use temporary files and rename. There is one timer per computer, 1–180 minutes, owner-controlled. A pending timer prevents the macOS worker from exiting; it survives worker restart. Before execution, check ownership/expiry and remove the pending file to claim at most once. More than five minutes late means discard. Crash after claim can cause a missed or partial scene, not automatic repetition. No OS wake lock or sleep policy change. Since v0.4.2 the timer loop blocks without a pending timer and receives schedule/cancel notifications; the sticky gamma session stops idle ticks after one idle compaction. The separate software-dimming session lease is in-memory only; it is not a launchd PathState or auto-replay mechanism. [Shared-display ADR](brightness-v0.4.1.md).
 
 ## Installation and evolution
 

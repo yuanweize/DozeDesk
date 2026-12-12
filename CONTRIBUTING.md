@@ -1,10 +1,10 @@
 # Contributing to DozeDesk
 
-Current baseline v0.4.1. The current feature boundary includes viewing presets and software dimming and passive shared-display session safety; maintenance, correctness, security and documentation are welcome. New feature proposals belong in the [roadmap](docs/ROADMAP.md), not silently enabled controls.
+Current baseline v0.4.2. The current feature boundary includes 16-language browser UI, viewing presets and shared-display session safety; maintenance, correctness, security and documentation are welcome. New feature proposals belong in the [roadmap](docs/ROADMAP.md), not silently enabled controls.
 
 ## Before changing code
 
-Read the [architecture](docs/engineering/dozedesk-architecture.md), [API contract](docs/API.md), [security model](docs/SECURITY.md) and [test boundaries](docs/engineering/TESTING.md). Keep the single Go agent, exact private endpoints, legacy API compatibility and zero idle macOS workers when no timer is pending. Prefer a small change with measured benefit; no arbitrary commands, cloud dependency or extra resident helper.
+Read the [architecture](docs/engineering/dozedesk-architecture.md), [API contract](docs/API.md), [security model](docs/SECURITY.md) and [test boundaries](docs/engineering/TESTING.md). Keep the single Go agent, exact private endpoints, legacy API compatibility and zero idle macOS workers for read-only/hardware-only sessions without a timer. Prefer a small change with measured benefit; no arbitrary commands, cloud dependency or extra resident helper.
 
 ## Build and validate
 
@@ -18,9 +18,14 @@ go test -race ./...
 go vet ./...
 go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 python3 scripts/check-docs.py
+python3 scripts/i18n/generate.py --check
 ```
 
 For native integration and release checks see [testing](docs/engineering/TESTING.md). Use disposable jobs and mocked display effects; never turn off a CI desktop or operate a real user timer. Do not equate cross-compilation with physical hardware validation. Report skipped tests explicitly.
+
+## Localization
+
+See [locale guide](docs/LOCALIZATION.md). Update the translation table, regenerate catalogs, validate every locale and check narrow/RTL layouts. Preserve protocol identifiers and avoid network translation dependencies.
 
 ## Documentation and evidence
 

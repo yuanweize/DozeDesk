@@ -22,7 +22,7 @@ import (
 	qrcode "github.com/skip2/go-qrcode"
 )
 
-const version = "0.4.1"
+const version = "0.4.2"
 const defaultPort = 18745
 const label = "eu.hktse.dozedesk"
 

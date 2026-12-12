@@ -1,6 +1,6 @@
 # DozeDesk — capabilities and daily use
 
-**Current release: v0.4.1.** [Documentation](README.md) · [iPhone guide](IOS.md) · [Operations](OPERATIONS.md)
+**Current release: v0.4.2.** [Documentation](README.md) · [iPhone guide](IOS.md) · [Operations](OPERATIONS.md)
 
 DozeDesk (formerly ScreenOff) is the local-first bedside remote. Since 0.3.1 the canonical repository, executable, package and application state use DozeDesk. Existing /sleep endpoint, browser cookies, device grants and network configuration are preserved on migration.
 
@@ -14,9 +14,13 @@ For a new installation, scan the normal QR and tap **Open DozeDesk**. The browse
 
 On Windows use the installed `dozedesk.exe remote pair`. The personalized option is macOS-only and optionally signs a URL-only launcher with Apple; the dedicated browser credential is never included. Otherwise a generic signed launcher asks for the panel URL once.
 
-Open DozeDesk in the same browser you plan to use from your shortcut; use the settings button to download the signed Control Center launcher. Confirm Add Shortcut. In iPhone Control Center choose Add a Control → Shortcut → DozeDesk. This single entry opens the entire mobile panel. Keep your existing Screen Off shortcut if immediate display sleep is desirable. Home Screen web shortcuts are optional; a different browser or Safari's standalone website may have a separate cookie store and require a new pairing invite. No dedicated phone app is required. Native iOS import and Control Center selection still require the user's confirmations.
+Open DozeDesk in the same browser you plan to use from your shortcut; use Settings → Control Center & shortcuts → Download signed shortcut. A registered official Apple link is optional. Confirm Add Shortcut. In iPhone Control Center choose Add a Control → Shortcut → DozeDesk. This single entry opens the entire mobile panel. Keep your existing Screen Off shortcut if immediate display sleep is desirable. Home Screen web shortcuts are optional; a different browser or Safari's standalone website may have a separate cookie store and require a new pairing invite. No dedicated phone app is required. Native iOS import and Control Center selection still require the user's confirmations.
 
 The panel URL is permanent while the computer address stays unchanged. A QR invitation expires after ten minutes and can be used once. Browser credentials expire after 180 days or when browser storage is cleared, whichever comes first. If necessary, generate another QR. Tailscale mode requires a connected tailnet; the web launcher does not automatically connect or disconnect VPN. In Both mode the generated browser invite selects one configured endpoint (normally the pairing/LAN address), not an automatic failover between addresses.
+
+## Languages
+
+The browser selects a supported language automatically; use the top-right selector to override it. The selection persists in the same browser and covers pairing, main controls and settings. See [all supported languages](LOCALIZATION.md).
 
 ## Capabilities
 
@@ -31,7 +35,7 @@ The panel URL is permanent while the computer address stays unchanged. A QR invi
 | Sleep timer | Persistent timer; same worker remains active while pending | Persistent timer in existing single agent |
 | Full system sleep, shutdown, unlock, arbitrary commands | Not included | Not included |
 
-The slider reflects the actual selected backend. Hardware DDC requires a compatible display/connection and optional m1ddc installation on Apple Silicon (`brew install m1ddc`). macOS can instead use public CoreGraphics color tables, 15–100%, without another installed tool. Software 100% restores the original table; it is not maximum hardware backlight. Software dimming may affect color/HDR. Inactive/asleep/mirrored or unsupported displays are not forced. Only the primary display is targeted.
+The slider reflects the actual selected backend. Hardware DDC requires a compatible display/connection and optional m1ddc installation on Apple Silicon (`brew install m1ddc`). macOS can instead use public CoreGraphics color tables, 15–100%, without another installed tool. Software 100% restores the currently owned baseline; it is not maximum hardware backlight. Software dimming may affect color/HDR. Inactive/asleep/mirrored or unsupported displays are not forced. Only the primary display is targeted.
 
 Viewing presets never request display sleep or media actions. Default Normal and Movie leave audio unchanged; Night movie dims first and caps volume at 25%. Each viewing preset can keep, cap or set volume; only explicit Set may raise it. All preserve mute and playback. Partial outcomes are reported. Good Night and Screen Off remain separate explicit end-of-session actions.
 
@@ -58,7 +62,7 @@ Alternatively use `dozedesk remote pair --advanced` for a new media-enabled devi
 
 Good Night requests mute and display sleep, plus explicit pause of a supported running macOS player only if the device has media permission. It does not shut down the computer or guarantee the player stopped. The API reports partial failure.
 
-One active timer per computer, owned by its paired device. Schedule for 1–180 minutes via API; mobile presets 15, 30 and 60 minutes. The timer persists to disk and the phone can disconnect. macOS launchd keeps or restarts its single worker only while the pending timer file exists; the ordinary idle timeout resumes after completion/cancellation. Windows uses the existing resident agent.
+One active timer per computer, owned by its paired device. Schedule for 1–180 minutes via API; mobile presets 15, 30 and 60 minutes. The timer persists to disk and the phone can disconnect. macOS launchd keeps or restarts its single worker only while the pending timer file exists; the ordinary idle timeout resumes after completion/cancellation unless a native software session already requires the passive worker. Windows uses the existing resident agent.
 
 The task is claimed before any action, so a crash after claim may cause a partial/missed scene, but it will not silently repeat. A timer more than five minutes late (e.g. computer slept/offline) expires instead of unexpectedly muting or blanking the computer later. Revoking the owner or uninstalling cancels future actions; a command already in progress cannot be undone. No wake lock or computer sleep policy is changed.
 

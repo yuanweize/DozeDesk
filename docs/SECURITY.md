@@ -1,6 +1,6 @@
 # Security and privacy
 
-**Current baseline: v0.4.1.** DozeDesk is a narrowly scoped controller for a trusted private LAN or Tailscale, not a general-purpose remote desktop or secure internet gateway. No public forwarding, shell execution, file browsing, OS shutdown or unlock. No analytics, account or cloud relay.
+**Current baseline: v0.4.2.** DozeDesk is a narrowly scoped controller for a trusted private LAN or Tailscale, not a general-purpose remote desktop or secure internet gateway. No public forwarding, shell execution, file browsing, OS shutdown or unlock. No analytics, required account or cloud relay.
 
 ## Two separate credential systems
 
@@ -48,7 +48,7 @@ One owner-bound timer, limited to 180 minutes; persisted until claimed. More tha
 
 ## Build security and reporting
 
-Production v0.3.2 uses Go 1.26.12, with govulncheck 1.11.0 in native CI/release verification. Previous local Go 1.26.5 reported 22 reachable standard-library advisories; patched scan returned no known vulnerabilities. This is point-in-time static analysis, not a penetration test. See [security build audit](engineering/security-v0.3.2.md).
+Production v0.4.2 uses Go 1.26.12, with govulncheck 1.11.0 in native CI/release verification. Previous local Go 1.26.5 reported 22 reachable standard-library advisories; patched scan returned no known vulnerabilities. This is point-in-time static analysis, not a penetration test. See [security build audit](engineering/security-v0.3.2.md).
 
 Report privately via [security policy](../SECURITY.md). [API](API.md) · [Operations](OPERATIONS.md) · [Test boundaries](engineering/TESTING.md).
 
@@ -58,10 +58,10 @@ Only an authorized native display request is journaled, immediately before and a
 
 ## URL-only launcher delivery (v0.3.4)
 
-The launcher route is intentionally readable without a browser cookie on a configured control endpoint, because the separate Shortcuts importer does not inherit Safari cookies. It contains only the endpoint URL, which the requesting client already knows. It never contains an invite, API key or device cookie. All control and device state routes still require their existing credentials. Endpoint-specific signed files live under launchers-v2; obsolete per-device launcher files are no longer used.
+The launcher route is intentionally readable without a browser cookie on a configured control endpoint, because file download/import may occur outside the paired browser cookie context. The unsupported local-HTTP import scheme was removed in v0.3.5. It contains only the endpoint URL, which the requesting client already knows. It never contains an invite, API key or device cookie. All control and device state routes still require their existing credentials. Endpoint-specific signed files live under launchers-v2; obsolete per-device launcher files are no longer used.
 
 
-## v0.4.0 display and sharing boundary
+## Current display and sharing boundary
 
 Brightness writes target only the detected active, non-mirrored primary display on Mac. Software values are limited to 15–100%; validated finite per-channel color tables and a bounded private calibration journal are required. No arbitrary gamma data or VCP command is exposed to remote clients. The session lease keeps the same worker passive after a native gamma write to avoid the observed OS exit reset of external calibration. No wake lock, boot replay, polling writes or attempt to override changed external calibration. Viewing scenes cannot call display sleep or media commands.
 
@@ -69,3 +69,7 @@ An optional official iCloud share URL can be registered only by the local CLI. I
 
 
 v0.4.1 stores bounded, validated preferences per authenticated device, not globally. A preference save requires the same origin and mutation header as other control operations and does not change native state. Gamma ownership is in-memory and scoped to the current process/display; stale journal entries cannot authorize restoration.
+
+## Locale resources (v0.4.2)
+
+Only allowlisted embedded language files and a static script are served on the dedicated locale routes, under existing Host/subnet/origin checks. Catalogs contain UI strings, never credentials, host values or user data. The browser requests one selected catalog and stores only a language code in localStorage. No external translation requests, analytics, new permission or control endpoint. Text is assigned as text nodes/attributes, not interpreted as translated HTML. The API protocol and access rules are unchanged.

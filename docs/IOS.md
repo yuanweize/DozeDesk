@@ -1,6 +1,6 @@
 # iPhone: one-tap computer remote
 
-DozeDesk v0.4.1 requires no dedicated mobile app. The recommended entrance is a single Control Center shortcut opening the browser panel. Keep the separate Screen Off shortcut only if you want immediate display sleep without opening the panel.
+DozeDesk v0.4.2 requires no dedicated mobile app. The recommended entrance is a single Control Center shortcut opening the browser panel. Keep the separate Screen Off shortcut only if you want immediate display sleep without opening the panel.
 
 ## 1. Pair the phone
 
@@ -16,7 +16,9 @@ On Windows use `dozedesk.exe remote pair` (full installed path if needed). The M
 
 ## 2. Add a single Control Center entry
 
-Open the paired panel in your usual browser (the same browser that will open from your shortcut), tap **Settings** and **Download signed shortcut**, open the file in Files/Shortcuts and confirm Add Shortcut; if the generic file asks for a URL, copy the panel URL from settings. Open Control Center, add a Shortcut control and select DozeDesk. Apple confirmation and control selection are manual platform steps.
+Both pairing and control pages select the browser language automatically. Change it in the top-right language selector; the preference is browser-local and independent of device authorization.
+
+Open the paired panel in your usual browser (the same browser that will open from your shortcut), tap **Settings** → **Control Center & shortcuts** → **Download signed shortcut**, open the file in Files/Shortcuts and confirm Add Shortcut; if the generic file asks for a URL, copy the panel URL from that section. Open Control Center, add a Shortcut control and select DozeDesk. Apple confirmation and control selection are manual platform steps.
 
 Use the same browser context for the launcher and pairing. Chrome and Safari can use separate cookie stores; changing the default browser may require fresh pairing. A Home Screen web app is optional; its cookie storage may differ and require another invite. The panel is not an offline PWA. Browser authorization lasts up to 180 days or until revoked/cleared. New phone, changed address or cleared cookies may require fresh pairing.
 
@@ -40,7 +42,7 @@ The signed templates and desktop/browser delivery were tested; this full physica
 
 [Apple Control Center](https://support.apple.com/guide/shortcuts/run-shortcuts-from-control-center-apd06a9201d4/ios) · [Apple signing](https://support.apple.com/en-gb/guide/shortcuts-mac/apd455c82f02/mac) · [Tailscale Shortcuts](https://tailscale.com/docs/features/mac-ios-shortcuts) · [Features](DOZEDESK.md).
 
-## Repairing the old launcher (v0.3.4)
+## Repairing launchers created before v0.3.4 (historical issue)
 
 The previous URL action used an incorrect parameter name. Remove the broken DozeDesk shortcut and add the corrected one, or edit its URL action to the panel address. Existing browser pairing remains valid. On macOS, `dozedesk remote launcher` prepares signed URL-only launchers for configured endpoints without changing device grants. The v0.3.4 experimental local HTTP import scheme failed on a physical iPhone and was removed in v0.3.5. Apple documents iCloud share links and shortcut files. Local signing does not create an iCloud share link. There is no supported automatic silent import. Use the signed file or manually create URL → Open URLs in Shortcuts. iOS still requires user confirmation. See [Apple sharing guide](https://support.apple.com/guide/shortcuts/share-shortcuts-apdf01f8c054/ios).
 

@@ -125,7 +125,8 @@ func readGamma(id uint32) (gammaTable, error) {
 	if n < 2 || n > 4096 {
 		return gammaTable{}, errors.New("unsupported gamma table capacity")
 	}
-	t := gammaTable{make([]float32, n), make([]float32, n), make([]float32, n)}
+	values := make([]float32, 3*n)
+	t := gammaTable{values[:n:n], values[n : 2*n : 2*n], values[2*n:]}
 	var k uint32
 	if rc := gamma.get(id, n, &t.R[0], &t.G[0], &t.B[0], &k); rc != 0 || k < 2 || k > n {
 		return gammaTable{}, fmt.Errorf("gamma read failed: %d", rc)
@@ -185,43 +186,65 @@ func canStoreGamma(p string) error {
 	}
 	return nil
 }
-func matchingGamma(p, key string, t gammaTable) (gammaRecord, bool) {
-	var rec gammaRecord
-	if info, e := os.Stat(p); e != nil || info.Size() > 512*1024 {
-		return gammaRecord{}, false
+
+// Compare a scaled calibration in place, avoiding three temporary slices on
+// every status query. Native reads still observe the actual live table.
+func sameScaledGamma(actual, base gammaTable, p int) bool {
+	if !validGamma(actual) || !validGamma(base) || len(actual.R) != len(base.R) {
+		return false
 	}
-	if readJSON(p, &rec) != nil || rec.Identity != key || rec.Percent < 15 || rec.Percent > 100 || !validGamma(rec.Base) || !sameGamma(rec.Applied, scaleGamma(rec.Base, rec.Percent)) {
+	f := float32(p) / 100
+	for i, ch := range [][]float32{actual.R, actual.G, actual.B} {
+		bc := [][]float32{base.R, base.G, base.B}[i]
+		for j, v := range ch {
+			if math.Abs(float64(v-bc[j]*f)) > .0025 {
+				return false
+			}
+		}
+	}
+	return true
+}
+func readGammaRecord(p, key string) (gammaRecord, bool, bool) {
+	var rec gammaRecord
+	info, e := os.Stat(p)
+	if os.IsNotExist(e) {
+		return rec, false, false
+	}
+	if e != nil || info.Size() > 512*1024 || readJSON(p, &rec) != nil || rec.Identity != key || !validGamma(rec.Base) {
+		return gammaRecord{}, false, true
+	}
+	return rec, true, true
+}
+func matchGammaRecord(rec gammaRecord, t gammaTable) (gammaRecord, bool) {
+	if rec.Percent < 15 || rec.Percent > 100 || !sameScaledGamma(rec.Applied, rec.Base, rec.Percent) {
 		return gammaRecord{}, false
 	}
 	if sameGamma(t, rec.Applied) {
 		return rec, rec.Percent < 100
 	}
-	if rec.PriorPercent >= 15 && rec.PriorPercent < 100 && sameGamma(t, scaleGamma(rec.Base, rec.PriorPercent)) {
+	if rec.PriorPercent >= 15 && rec.PriorPercent < 100 && sameScaledGamma(t, rec.Base, rec.PriorPercent) {
 		rec.Percent = rec.PriorPercent
 		rec.Applied = scaleGamma(rec.Base, rec.Percent)
 		return rec, true
 	}
 	return gammaRecord{}, false
 }
-
-// Identify external changes for honest UI feedback; never reapply an old dim.
-// The exact original table is a clean baseline (e.g. after process exit).
+func matchingGamma(p, key string, t gammaTable) (gammaRecord, bool) {
+	rec, valid, _ := readGammaRecord(p, key)
+	if !valid {
+		return gammaRecord{}, false
+	}
+	return matchGammaRecord(rec, t)
+}
 func gammaConflict(p, key string, t gammaTable) bool {
-	info, e := os.Stat(p)
-	if os.IsNotExist(e) {
-		return false
-	}
-	if e != nil || info.Size() > 512*1024 {
-		return true
-	}
-	var rec gammaRecord
-	if readJSON(p, &rec) != nil || rec.Identity != key || !validGamma(rec.Base) {
-		return true
+	rec, valid, exists := readGammaRecord(p, key)
+	if !valid {
+		return exists
 	}
 	if sameGamma(t, rec.Base) {
 		return false
 	}
-	_, ok := matchingGamma(p, key, t)
+	_, ok := matchGammaRecord(rec, t)
 	return !ok
 }
 func inspectSoftwareBrightness() (int, bool, bool, error) {
@@ -233,14 +256,17 @@ func inspectSoftwareBrightness() (int, bool, bool, error) {
 	if e != nil {
 		return 0, false, false, e
 	}
-	if rec, ok := matchingGamma(p, key, t); ok && gammaSessionKeys[key] {
-		return rec.Percent, true, false, nil
+	rec, valid, exists := readGammaRecord(p, key)
+	if !valid {
+		delete(gammaSessionKeys, key)
+		return 100, false, exists, nil
 	}
-	// Once an external edit is observed, drop ownership even if that tool
-	// later happens to select the same numerical value.
+	matched, ok := matchGammaRecord(rec, t)
+	if ok && gammaSessionKeys[key] {
+		return matched.Percent, true, false, nil
+	}
 	delete(gammaSessionKeys, key)
-	_, staleMatch := matchingGamma(p, key, t)
-	return 100, false, gammaConflict(p, key, t) || staleMatch, nil
+	return 100, false, ok || !sameGamma(t, rec.Base), nil
 
 }
 
