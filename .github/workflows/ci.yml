@@ -1,8 +1,14 @@
 name: CI
 on:
   push:
+    branches: [main, 'release/**']
   pull_request:
   workflow_dispatch:
+# Release tags are verified by Release, not by a duplicate CI matrix.
+# Feature branches are validated via their PR (or manual dispatch).
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 permissions:
   contents: read
 jobs:
@@ -12,6 +18,7 @@ jobs:
       matrix:
         os: [macos-latest, windows-latest, windows-11-arm, ubuntu-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,6 +63,7 @@ jobs:
         run: ./scripts/test-bootstrap.ps1
   cross-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -64,6 +72,7 @@ jobs:
       - run: ./scripts/package.sh
   minimum-go:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       GOTOOLCHAIN: local
     steps:
