@@ -16,7 +16,7 @@
 
 DozeDesk is a lightweight bedside computer remote: adjust volume and display brightness, choose a viewing mode, request display sleep, or set a sleep timer without getting out of bed. Formerly ScreenOff. The existing Screen Off shortcut and legacy API still work; the installer migrates old local settings. Scan a QR code from your computer, open the private pairing page, and import a native iPhone shortcut. No required account, external relay, Docker, Python runtime, SSH or separate web server.
 
-> **Current release: v0.4.4.** macOS login startup now retries late LAN/Tailscale addresses. Go 1.26.12; 16-language browser and CLI UI, optional IINA/mpv private IPC, custom sleep timer, Windows ARM64 audio ABI self-check, and shared-display safety. Physical Windows audio/display, iPhone import and hardware DDC acceptance remain conditional or pending. [Full test matrix](docs/engineering/TESTING.md).
+> **Current stable: v0.4.3.** [v0.4.4 Apple Silicon preview](https://github.com/yuanweize/DozeDesk/releases/tag/v0.4.4) adds macOS login startup with retries for late LAN/Tailscale addresses. The startup behavior below describes the preview. Go 1.26.12; 16-language browser and CLI UI, optional IINA/mpv private IPC, custom sleep timer, Windows ARM64 audio ABI self-check, and shared-display safety. Physical Windows audio/display, iPhone import and hardware DDC acceptance remain conditional or pending. [Full test matrix](docs/engineering/TESTING.md).
 
 ## From bed, in one tap
 

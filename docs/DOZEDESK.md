@@ -1,6 +1,6 @@
 # DozeDesk — capabilities and daily use
 
-**Current release: v0.4.4.** [Documentation](README.md) · [iPhone guide](IOS.md) · [Operations](OPERATIONS.md)
+**Stable: v0.4.3.** The macOS login-startup behavior described here applies to [the Apple Silicon v0.4.4 preview](https://github.com/yuanweize/DozeDesk/releases/tag/v0.4.4). [Documentation](README.md) · [iPhone guide](IOS.md) · [Operations](OPERATIONS.md)
 
 DozeDesk (formerly ScreenOff) is the local-first bedside remote. Since 0.3.1 the canonical repository, executable, package and application state use DozeDesk. Existing /sleep endpoint, browser cookies, device grants and network configuration are preserved on migration.
 

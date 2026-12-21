@@ -1,6 +1,6 @@
 # Installation, migration and operations
 
-Current release: v0.4.4. Use the latest regular release through the [one-command installers](../README.md#quick-start). No Go runtime, administrator account, Python, Docker or separate server is needed for normal use.
+Latest stable: v0.4.3. [v0.4.4 Apple Silicon preview](https://github.com/yuanweize/DozeDesk/releases/tag/v0.4.4) uses the new login-startup behavior and requires an explicit version selection. Use the latest regular release through the [one-command installers](../README.md#quick-start). No Go runtime, administrator account, Python, Docker or separate server is needed for normal use.
 
 ## First install and update
 
