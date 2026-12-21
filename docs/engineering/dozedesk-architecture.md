@@ -22,7 +22,7 @@ flowchart TD
     OS --> Mac["macOS: pmset, AppleScript, optional m1ddc, CoreGraphics"]
     UI --> Locale["Static locale selection and dictionary"]
     OS --> Win["Windows: Win32, Core Audio, DXVA2"]
-    Launch["macOS launchd sockets + timer PathState"] --> Engine
+    Launch["macOS GUI launchd + address retry"] --> Engine
     Run["Windows HKCU Run: one agent"] --> Engine
 ```
 
@@ -41,7 +41,7 @@ flowchart TD
 | `locale.go`, `assets/i18n.js`, `assets/locales/` | Allowlisted static locale delivery and browser-only language selection |
 | `launcher.go` | Endpoint-specific signed URL-only launcher cache |
 | `shortcut.go` | Embedded assets, QR pairing workflow and Apple signing |
-| `activation_darwin.go`, `socket_server.go` | Inherited listeners, connection tracking, idle lifecycle |
+| `activation_darwin.go`, `socket_server.go` | Legacy socket activation and idle lifecycle (up to v0.4.3) |
 | `platform_darwin.go`, `platform_windows.go` | Native display command, install/autostart/rollback |
 | `gamma_darwin.go`, `scenes.go` | Validated software dimming, passive session worker lease, viewing presets |
 | `preferences.go` | Capability selection and per-device preset validation |
@@ -89,13 +89,13 @@ The per-user configuration directory is `~/Library/Application Support/DozeDesk`
 | `display-actions.jsonl`, `display-actions.jsonl.previous` | Bounded local display request/response journal |
 | `runtime.log`, `agent.log` | Local diagnostic logs where present |
 
-JSON writes use temporary files and rename. There is one timer per computer, 1–180 minutes, owner-controlled. A pending timer prevents the macOS worker from exiting; it survives worker restart. Before execution, check ownership/expiry and remove the pending file to claim at most once. More than five minutes late means discard. Crash after claim can cause a missed or partial scene, not automatic repetition. No OS wake lock or sleep policy change. Since v0.4.2 the timer loop blocks without a pending timer and receives schedule/cancel notifications; the sticky gamma session stops idle ticks after one idle compaction. The separate software-dimming session lease is in-memory only; it is not a launchd PathState or auto-replay mechanism. [Shared-display ADR](brightness-v0.4.1.md).
+JSON writes use temporary files and rename. There is one timer per computer, 1–180 minutes, owner-controlled. The single login worker restores pending state after restart. Before execution, check ownership/expiry and remove the pending file to claim at most once. More than five minutes late means discard. Crash after claim can cause a missed or partial scene, not automatic repetition. No OS wake lock or sleep policy change. Since v0.4.2 the timer loop blocks without a pending timer and receives schedule/cancel notifications; the sticky gamma session stops idle ticks after one idle compaction. The separate software-dimming session lease is in-memory only; it is not a launchd PathState or auto-replay mechanism. [Shared-display ADR](brightness-v0.4.1.md).
 
 ## Installation and evolution
 
 The permanent bootstrap resolves a regular release once, verifies its matching SHA-256 manifest, and executes the native installer. Plain upgrade preserves existing config bytes; old ScreenOff state is moved by the migration routine, old autostart stopped and retired after health succeeds. See [operations](../OPERATIONS.md).
 
-The original v0.2.0 launchd decision remains useful historically, but `KeepAlive=false` was superseded by timer PathState. [Historical ADR](../history/adr-002-v0.2.0.md) · [Naming migration audit](maintenance-v0.3.1.md) · [Security build audit](security-v0.3.2.md).
+Since v0.4.4, the installed worker starts at GUI login and owns exact-address listeners that retry after network delays. Historically, `KeepAlive=false` was superseded by timer PathState. [Historical ADR](../history/adr-002-v0.2.0.md) · [Naming migration audit](maintenance-v0.3.1.md) · [Security build audit](security-v0.3.2.md).
 
 ## Rejected alternatives
 

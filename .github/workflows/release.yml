@@ -37,7 +37,7 @@ jobs:
       - if: runner.os == 'macOS'
         env:
           DOZEDESK_LAUNCHD_CI: '1'
-        run: go test ./internal/dozedesk -run '^TestNative(LaunchdIntegration|TimerRestart)$' -v -count=1
+        run: go test ./internal/dozedesk -run '^TestNative(LaunchdIntegration|TimerRestart|LoginAutostart)$' -v -count=1
       - if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/test-windows-ci.ps1

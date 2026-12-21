@@ -17,7 +17,7 @@ The table below retains the recorded v0.3.2 release evidence. v0.3.3 adds mocked
 | Go 1.23 source compatibility | Passed Linux minimum-version job; not a production toolchain recommendation |
 | Four release targets | macOS ARM64/AMD64 and Windows AMD64/ARM64 cross-build/package passed |
 | Reachable vulnerability checks | v0.3.2 native CI/release checks passed with Go 1.26.12 and govulncheck 1.11.0 |
-| macOS launchd | Actual disposable socket activation, two idle exits, persisted timer recovery after killing test worker; native display effects mocked |
+| macOS launchd | Disposable login worker starts without HTTP, retries after an unavailable bind and restarts after a kill; legacy socket activation/timer regression tests remain |
 | Installed Mac upgrade | Original config byte-identical across rename and security rebuild; authenticated health checks; old service removed |
 | Windows hosted VM | Real v0.3.0 → DozeDesk migration, byte-identical config, old agent/autostart removal, browser pairing, scope restrictions, timer schedule/cancel and uninstall |
 | Installer integrity | Valid archive accepted, modified archive rejected; canonical and redirected old macOS install URLs downloaded v0.3.2 |
@@ -43,7 +43,7 @@ go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 On macOS only, run the disposable native lifecycle checks:
 
 ```bash
-DOZEDESK_LAUNCHD_CI=1 go test ./internal/dozedesk -run '^TestNative(LaunchdIntegration|TimerRestart)$' -v -count=1
+DOZEDESK_LAUNCHD_CI=1 go test ./internal/dozedesk -run '^TestNative(LaunchdIntegration|TimerRestart|LoginAutostart)$' -v -count=1
 bash scripts/test-bootstrap.sh
 ```
 

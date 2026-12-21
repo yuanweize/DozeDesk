@@ -1,6 +1,6 @@
 # DozeDesk 中文使用与维护指南
 
-**当前正式版本：v0.4.3。** 这是为躺在床上看电影、听音乐、准备睡觉设计的轻量电脑遥控器，不是远程桌面。不需要安装独立手机 App，不需要云服务，默认局域网直连。
+**当前正式版本：v0.4.4。** 这是为躺在床上看电影、听音乐、准备睡觉设计的轻量电脑遥控器，不是远程桌面。不需要安装独立手机 App，不需要云服务，默认局域网直连。
 
 [English README](../README.md) · [全部文档](README.md) · [后续路线图](ROADMAP.md)
 
@@ -77,7 +77,7 @@ dozedesk remote revoke ID
 
 ## 运行架构和资源占用
 
-macOS launchd 持有精确绑定的 IPv4 监听 Socket，有请求时启动同一个 Go Worker。网页可见时每 15 秒查询状态；关闭后停止轮询，只读/硬件调光且无定时器时空闲约 20 秒退出。软件 Gamma 写入后同一 Worker 保持被动至本次服务结束，避免 macOS 退出时覆盖其他程序的最新调光。不重放旧亮度、不自动写入。待执行定时器使用 launchd PathState 保留或重新启动同一 Worker。v0.4.2 无定时器时阻塞等待事件，软件调光会话进入空闲后停止空闲检查并一次性释放可回收 Go 内存。没有第二个定时器进程。Windows 仍在当前登录用户会话中运行一个原生 Agent。
+从 v0.4.4 起，macOS 安装器自动注册用户登录项。登录桌面后启动一个 Go 进程，没有 Dock 图标或独立窗口。局域网或 Tailscale 的已配置地址暂时没就绪时，会独立重试，不监听其他地址。关闭网页停止浏览器轮询；没有待执行定时器时后台等待通知，不重复读取亮度，也不额外启动定时器进程。Windows 仍在当前登录用户会话中运行一个原生 Agent。
 
 最近一次资源测量 v0.4.2（历史版本）（Apple M4 Mac mini，macOS 27.0.1）：
 
@@ -91,11 +91,11 @@ macOS launchd 持有精确绑定的 IPv4 监听 Socket，有请求时启动同�
 
 [当前原始资源数据](evidence/dozedesk-v0.4.2-resources.json)。单次进程采样不构成严格前后对照；历史样本见性能报告。
 
-零 Worker 不代表 launchd 和内核完全无开销。CPU 为瞬时采样，延迟是同主机 HTTP 测量，不代表手机端或外网实测。详见 [性能报告与原始数据](engineering/performance.md)、[当前架构](engineering/dozedesk-architecture.md)。
+上面的零常驻架构与资源数据不能当作 v0.4.4 的测量。CPU 为瞬时采样，延迟是同主机 HTTP 测量，不代表手机端或外网实测。详见 [性能报告与原始数据](engineering/performance.md)、[当前架构](engineering/dozedesk-architecture.md)。
 
 ## 运维与验证
 
-macOS CLI 为 `~/.local/bin/dozedesk`，配置目录为 `~/Library/Application Support/DozeDesk`；Windows CLI 为 `%APPDATA%\\DozeDesk\\bin\\dozedesk.exe`。
+macOS CLI 为 `~/.local/bin/dozedesk`，配置目录为 `~/Library/Application Support/DozeDesk`。不用手动在“登录时打开”添加 CLI；如果系统阻止后台项目，到“系统设置 → 通用 → 登录项与扩展”检查，再重新运行安装器。服务在登录桌面后启动，不在解锁界面启动。Windows CLI 为 `%APPDATA%\\DozeDesk\\bin\\dozedesk.exe`。
 
 | 操作 | 命令 |
 | --- | --- |

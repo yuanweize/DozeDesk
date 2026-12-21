@@ -1,5 +1,7 @@
 # Runtime lifecycle and socket activation
 
+> The socket-activated launch configuration below is historical (through v0.4.3). The current macOS installer uses the [GUI-login worker](../OPERATIONS.md#macos-login-startup) with exact-address retry.
+
 **Current baseline: DozeDesk v0.4.3.** [System architecture](dozedesk-architecture.md) · [Measured resources](performance.md) · [Historical ADR](../history/adr-002-v0.2.0.md)
 
 ## macOS: conditional zero-worker idle

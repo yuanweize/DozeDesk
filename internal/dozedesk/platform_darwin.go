@@ -1,11 +1,9 @@
 package dozedesk
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
-	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -24,6 +22,19 @@ func plistPath() (string, error) {
 	h, e := os.UserHomeDir()
 	return filepath.Join(h, "Library", "LaunchAgents", label+".plist"), e
 }
+
+// A GUI LaunchAgent starts at login, even if its configured network
+// interfaces are not yet ready. The worker retries each exact address;
+// launchd-owned TCP sockets could fail to register once and stay unavailable.
+func loginAgentSpec(jobLabel, path, dir string) M {
+	return M{
+		"Label": jobLabel, "ProgramArguments": []string{path, "serve"},
+		"LimitLoadToSessionType": "Aqua", "RunAtLoad": true, "KeepAlive": true,
+		"ThrottleInterval": 5, "ProcessType": "Background",
+		"StandardOutPath": "/dev/null", "StandardErrorPath": filepath.Join(dir, "agent.log"),
+	}
+}
+
 func installAutostart(dir string, restoreConfig func() error) error {
 	h, e := os.UserHomeDir()
 	if e != nil {
@@ -50,7 +61,7 @@ func installAutostart(dir string, restoreConfig func() error) error {
 	if e != nil {
 		return e
 	}
-	b, e := plist.Marshal(M{"Label": label, "ProgramArguments": []string{path, "serve-activated"}, "Sockets": socketSpec(c), "RunAtLoad": false, "KeepAlive": M{"PathState": M{timerPath(dir): true}}, "ThrottleInterval": 2, "ProcessType": "Background", "StandardOutPath": "/dev/null", "StandardErrorPath": filepath.Join(dir, "agent.log")}, plist.XMLFormat)
+	b, e := plist.Marshal(loginAgentSpec(label, path, dir), plist.XMLFormat)
 	if e != nil {
 		return e
 	}
@@ -61,34 +72,6 @@ func installAutostart(dir string, restoreConfig func() error) error {
 	target := launchTarget()
 	domain := fmt.Sprintf("gui/%d", os.Getuid())
 	wasLoaded := exec.Command("/bin/launchctl", "print", target).Run() == nil
-	// The exact same launchd definition can retain its socket ownership.
-	// Atomically replace the executable, drain the previous worker, and verify
-	// the new worker's actual version rather than tearing down the listener.
-	if wasLoaded && oldErr == nil && oldBinErr == nil && bytes.Equal(old, b) {
-		if e = writeAtomic(path, data, 0755); e != nil {
-			return e
-		}
-		restart := func() { _ = exec.Command("/bin/launchctl", "kill", "SIGTERM", target).Run() }
-		restart()
-		deadline := time.Now().Add(25 * time.Second)
-		for {
-			if e = localCheckVersion(c, version); e == nil {
-				fmt.Println("  CLI:", path, "(existing launchd sockets retained)")
-				return nil
-			}
-			if time.Now().After(deadline) {
-				break
-			}
-			time.Sleep(250 * time.Millisecond)
-		}
-		cause := fmt.Errorf("upgraded worker version check: %w", e)
-		restoreErr := errors.Join(restoreConfig(), writeAtomic(path, oldBin, 0755))
-		restart()
-		if restoreErr != nil {
-			return errors.Join(cause, restoreErr)
-		}
-		return cause
-	}
 	if wasLoaded {
 		if out, e := exec.Command("/bin/launchctl", "bootout", target).CombinedOutput(); e != nil {
 			return fmt.Errorf("stop existing agent: %w (%s)", e, out)
@@ -138,22 +121,6 @@ func installAutostart(dir string, restoreConfig func() error) error {
 		}
 		return cause
 	}
-	// bootout may return before the previous process releases the address.
-	deadline := time.Now().Add(8 * time.Second)
-	for _, ep := range c.Endpoints {
-		address := net.JoinHostPort(ep.IP, fmt.Sprint(c.Port))
-		for {
-			ln, err := net.Listen("tcp4", address)
-			if err == nil {
-				_ = ln.Close()
-				break
-			}
-			if time.Now().After(deadline) {
-				return fail(fmt.Errorf("socket unavailable at %s: %w", address, err))
-			}
-			time.Sleep(100 * time.Millisecond)
-		}
-	}
 	if e = writeAtomic(path, data, 0755); e != nil {
 		return fail(e)
 	}
@@ -163,12 +130,12 @@ func installAutostart(dir string, restoreConfig func() error) error {
 	if out, e := exec.Command("/bin/launchctl", "bootstrap", domain, pp).CombinedOutput(); e != nil {
 		return fail(fmt.Errorf("launchctl bootstrap: %w (%s)", e, out))
 	}
-	deadline = time.Now().Add(12 * time.Second)
+	deadline := time.Now().Add(20 * time.Second)
 	for {
-		if err := localCheck(c); err == nil {
+		if err := localCheckVersion(c, version); err == nil {
 			break
 		} else if time.Now().After(deadline) {
-			return fail(fmt.Errorf("activated service health check: %w", err))
+			return fail(fmt.Errorf("login service health check: %w", err))
 		}
 		time.Sleep(250 * time.Millisecond)
 	}

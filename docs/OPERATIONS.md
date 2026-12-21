@@ -1,6 +1,6 @@
 # Installation, migration and operations
 
-Current release: v0.4.3. Use the latest regular release through the [one-command installers](../README.md#quick-start). No Go runtime, administrator account, Python, Docker or separate server is needed for normal use.
+Current release: v0.4.4. Use the latest regular release through the [one-command installers](../README.md#quick-start). No Go runtime, administrator account, Python, Docker or separate server is needed for normal use.
 
 ## First install and update
 
@@ -53,12 +53,23 @@ Use [iPhone guide](IOS.md). Basic browser pairing needs no key entry. The option
 | Media unavailable | Enable only for intended device; supported player must be running on macOS, automation permission may be needed |
 | Timer cannot be replaced | Existing timer belongs to another device; cancel from that device |
 | Screen immediately wakes | Stop remote input, move mouse only to wake intentionally; OS/display/player assertions may differ |
-| Worker still present | Visible page polling, pending timer or software-dimming session; inspect launchd without triggering HTTP |
+| macOS worker is present with no requests | Expected since v0.4.4; one idle login agent is ready for requests |
 | Windows no display effect | Interactive session, real driver/display support; VM does not prove monitor behavior |
 
 macOS: `launchctl print gui/$(id -u)/eu.hktse.dozedesk` (does not wake worker). Read local runtime.log and agent.log where present. Logs and configuration may contain network details; redact before sharing. No permanent debug service is needed.
 
 Windows optional Private firewall configuration is in `scripts/install.ps1 -AllowPrivateFirewall`; requires elevation only for that explicit option. Old ScreenOff-Private rules may require manual owner-approved replacement after migration. Do not expose a public port.
+
+## macOS login startup
+
+The installer registers one per-user LaunchAgent automatically. At GUI login it starts even before LAN or Tailscale is ready, retries each saved IPv4 bind independently (every five seconds while unavailable), and restarts the worker after an unexpected exit. It does not listen on fallback interfaces or change an address that has changed permanently. The worker is headless; nothing needs to be added to Open at Login. It does not run before user login, wake a sleeping Mac, or enable automatic login.
+
+If unreachable after login, check System Settings → General → Login Items & Extensions for a blocked background item, then rerun the installer if needed. Use these commands to distinguish job registration, listener health, and a permanently changed address:
+
+- Check job state: `launchctl print gui/$(id -u)/eu.hktse.dozedesk`.
+- Check authenticated HTTP and saved endpoints: `~/.local/bin/dozedesk doctor`.
+- Inspect `runtime.log` for “Waiting for … address”. If its saved IP changed, reserve it in DHCP or explicitly reconfigure the intended interface/IP; don't change pairing just to upgrade.
+- The standalone timer and legacy activation tests remain for historical regression coverage. Current installs do not use launchd-owned TCP sockets.
 
 ## Uninstall
 

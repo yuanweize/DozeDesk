@@ -1,6 +1,6 @@
 # DozeDesk — capabilities and daily use
 
-**Current release: v0.4.3.** [Documentation](README.md) · [iPhone guide](IOS.md) · [Operations](OPERATIONS.md)
+**Current release: v0.4.4.** [Documentation](README.md) · [iPhone guide](IOS.md) · [Operations](OPERATIONS.md)
 
 DozeDesk (formerly ScreenOff) is the local-first bedside remote. Since 0.3.1 the canonical repository, executable, package and application state use DozeDesk. Existing /sleep endpoint, browser cookies, device grants and network configuration are preserved on migration.
 
@@ -62,13 +62,13 @@ Alternatively use `dozedesk remote pair --advanced` for a new media-enabled devi
 
 Good Night requests mute and display sleep, plus explicit pause of a supported running macOS player only if the device has media permission. It does not shut down the computer or guarantee the player stopped. The API reports partial failure.
 
-One active timer per computer, owned by its paired device. Schedule for 1–180 minutes via the API or mobile custom input; quick presets remain 15, 30 and 60 minutes. The timer persists to disk and the phone can disconnect. macOS launchd keeps or restarts its single worker only while the pending timer file exists; the ordinary idle timeout resumes after completion/cancellation unless a native software session already requires the passive worker. Windows uses the existing resident agent.
+One active timer per computer, owned by its paired device. Schedule for 1–180 minutes via the API or mobile custom input; quick presets remain 15, 30 and 60 minutes. The timer persists to disk and the phone can disconnect. The user-session agent restores a pending timer after a process restart. On macOS, launchd starts and supervises the single agent at GUI login.
 
 The task is claimed before any action, so a crash after claim may cause a partial/missed scene, but it will not silently repeat. A timer more than five minutes late (e.g. computer slept/offline) expires instead of unexpectedly muting or blanking the computer later. Revoking the owner or uninstalling cancels future actions; a command already in progress cannot be undone. No wake lock or computer sleep policy is changed.
 
 ## Network and privacy
 
-No account, cloud relay, analytics, external JavaScript or mobile app. The same Go binary serves the embedded HTML/CSS/JS. On macOS, closed/backgrounded panel stops network polling; after its idle grace, no extra DozeDesk worker remains unless a timer is pending or a native software-dimming session has begun. Local HTTP is not encrypted. Use a trusted LAN or private encrypted Tailscale connection; do not port-forward this service. Browser cookie is host-only, HttpOnly, SameSite=Strict, scoped to /remote/. In HTTP mode it cannot use Secure cookies. Exact Host/subnet/origin validation and a fixed mutation header prevent ordinary browser cross-origin attacks; they do not prevent network sniffing on an untrusted LAN. See [security details](SECURITY.md).
+No account, cloud relay, analytics, external JavaScript or mobile app. The same Go binary serves the embedded HTML/CSS/JS. A closed/backgrounded panel stops browser polling. The login worker remains ready without a separate timer process. Local HTTP is not encrypted. Use a trusted LAN or private encrypted Tailscale connection; do not port-forward this service. Browser cookie is host-only, HttpOnly, SameSite=Strict, scoped to /remote/. In HTTP mode it cannot use Secure cookies. Exact Host/subnet/origin validation and a fixed mutation header prevent ordinary browser cross-origin attacks; they do not prevent network sniffing on an untrusted LAN. See [security details](SECURITY.md).
 
 ## Verification
 

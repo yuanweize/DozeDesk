@@ -2,6 +2,13 @@
 
 > Entries describe their original releases. For current behavior see the [documentation index](docs/README.md).
 
+## 0.4.4 — macOS login startup recovery
+
+- Start one native agent at GUI login and supervise it with launchd; retry each configured private IPv4 address if LAN or Tailscale is late.
+- Keep fixed-address binding, paired devices, the legacy key and timer data; no wildcard listener, privilege escalation or second daemon.
+- Verify the live worker version before reporting a successful upgrade and retain rollback of config, binary and LaunchAgent.
+- Test login startup without a request, listener recovery after an unavailable bind, and automatic worker restart on macOS.
+
 ## 0.4.3 — CLI localization, optional media IPC and ARM64 verification
 
 - Add 16-language CLI help, setup/pairing/status and common messages, OS locale detection and global language override without loading dictionaries in the agent.

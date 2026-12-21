@@ -1,6 +1,6 @@
 # Release scope and remaining acceptance
 
-## Current release boundary: 0.4.3
+## Current release boundary: 0.4.4
 
 Implemented: 16-language browser and CLI, configurable viewing presets, shared-display passive safety, optional private macOS IINA/mpv IPC with playback state and fixed seek/track actions, custom 1–180 minute timer, and native Windows ARM64 float ABI guard and CI. The owner explicitly grants media access and configures the socket; no additional resident worker or dependency is required.
 

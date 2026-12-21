@@ -217,3 +217,95 @@ func TestNativeTimerRestart(t *testing.T) {
 	}
 	t.Log("PASS: persisted timer survived killed worker, executed once through mock native actions, then returned to zero workers")
 }
+
+func TestLoginWorkerHelper(t *testing.T) {
+	dir := os.Getenv("DOZEDESK_LOGIN_TEST_DIR")
+	if dir == "" {
+		t.Skip("only run as disposable login worker")
+	}
+	// Test the production serve loop without opening a LAN listener in CI.
+	// The production CLI still validates configuration and rejects loopback.
+	var c Config
+	if err := readJSON(filepath.Join(dir, "config.json"), &c); err != nil {
+		t.Fatal(err)
+	}
+	if err := serve(dir, c); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestNativeLoginAutostart(t *testing.T) {
+	if os.Getenv("DOZEDESK_LAUNCHD_CI") != "1" {
+		t.Skip("set DOZEDESK_LAUNCHD_CI=1 to register a disposable local job")
+	}
+	domain := fmt.Sprintf("gui/%d", os.Getuid())
+	if exec.Command("/bin/launchctl", "print", domain).Run() != nil {
+		t.Skip("GUI launchd domain unavailable")
+	}
+	held, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer held.Close()
+	dir := t.TempDir()
+	c := testConfig()
+	c.Port = held.Addr().(*net.TCPAddr).Port
+	c.PairIP = "127.0.0.1"
+	c.Endpoints = []Endpoint{{"lan", "127.0.0.1", "127.0.0.0/8"}}
+	if err := writeJSON(filepath.Join(dir, "config.json"), c); err != nil {
+		t.Fatal(err)
+	}
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	label := fmt.Sprintf("eu.hktse.dozedesk.login-test.%d", os.Getpid())
+	target := domain + "/" + label
+	p := filepath.Join(dir, "login.plist")
+	spec := loginAgentSpec(label, self, dir)
+	if _, ok := spec["Sockets"]; ok {
+		t.Fatal("login worker must own the listeners")
+	}
+	spec["ProgramArguments"] = []string{self, "-test.run=^TestLoginWorkerHelper$", "-test.v"}
+	spec["EnvironmentVariables"] = M{"DOZEDESK_LOGIN_TEST_DIR": dir}
+	spec["StandardOutPath"] = filepath.Join(dir, "test.log")
+	b, err := plist.Marshal(spec, plist.XMLFormat)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(p, b, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command("/bin/launchctl", "bootstrap", domain, p).CombinedOutput(); err != nil {
+		t.Fatalf("bootstrap: %v %s", err, out)
+	}
+	defer func() { _ = exec.Command("/bin/launchctl", "bootout", target).Run() }()
+	waitFor := func(reason string, predicate func() bool) {
+		t.Helper()
+		deadline := time.Now().Add(20 * time.Second)
+		for !predicate() {
+			if time.Now().After(deadline) {
+				runtime, _ := os.ReadFile(filepath.Join(dir, "runtime.log"))
+				out, _ := os.ReadFile(filepath.Join(dir, "test.log"))
+				t.Fatalf("%s: runtime=%s helper=%s", reason, runtime, out)
+			}
+			time.Sleep(150 * time.Millisecond)
+		}
+	}
+	logContains := func(s string) bool {
+		b, _ := os.ReadFile(filepath.Join(dir, "runtime.log"))
+		return strings.Contains(string(b), s)
+	}
+	// No request or kickstart: RunAtLoad must bring up the worker itself.
+	waitFor("agent did not attempt bind at load", func() bool { return logContains("Waiting for lan address") })
+	_ = held.Close()
+	waitFor("agent did not recover its listener", func() bool { return localCheckVersion(c, version) == nil })
+	if out, err := exec.Command("/bin/launchctl", "kill", "SIGKILL", target).CombinedOutput(); err != nil {
+		t.Fatalf("kill disposable worker: %v %s", err, out)
+	}
+	waitFor("agent did not restart", func() bool {
+		b, _ := os.ReadFile(filepath.Join(dir, "runtime.log"))
+		return strings.Count(string(b), "Listening on ") >= 2 && localCheckVersion(c, version) == nil
+	})
+	t.Log("PASS: login bootstrap without HTTP, exact listener retried after unavailable bind, killed worker restarted")
+}
